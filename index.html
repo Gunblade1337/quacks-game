@@ -1,1904 +1,687 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>The Quacks of Quedlinburg</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        body {
-            background-color: #0f172a;
-            color: #f8fafc;
-            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            touch-action: manipulation;
-        }
-        .modal-bg {
-            background-color: rgba(15, 23, 42, 0.92);
-            backdrop-filter: blur(10px);
-        }
-        canvas {
-            touch-action: none;
-        }
-        .hide-scroll::-webkit-scrollbar {
-            display: none;
-        }
-        .hide-scroll {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-    </style>
-</head>
-<body class="min-h-screen flex flex-col items-center p-2 sm:p-4 selection:bg-amber-500 selection:text-slate-900">
-
-    <!-- Version Badge -->
-    <div class="fixed bottom-2 right-3 text-[10px] font-mono text-slate-500 pointer-events-none select-none z-30">
-        v1.2.1
-    </div>
-
-    <!-- PEEK BOARD RETURN BUTTON -->
-    <button id="peek-return-btn" class="fixed top-6 left-1/2 transform -translate-x-1/2 z-[100] bg-indigo-600 hover:bg-indigo-500 text-white font-black text-sm px-6 py-3 rounded-full shadow-[0_0_25px_rgba(79,70,229,0.6)] hidden transition-all active:scale-95 border-2 border-indigo-400 flex items-center space-x-2">
-        <span class="text-lg">👁</span>
-        <span>RETURN TO DECISION</span>
-    </button>
-
-    <!-- SETUP / LOBBY SCREEN -->
-    <div id="setup-screen" class="w-full max-w-xl bg-slate-800 rounded-2xl border border-slate-700 p-6 shadow-2xl space-y-5 my-auto z-10 relative">
-        <div class="text-center space-y-1">
-            <h1 class="text-3xl sm:text-4xl font-extrabold text-amber-400 tracking-wide">The Quacks of Quedlinburg</h1>
-            <p class="text-slate-400 text-xs">Pass & Play, AI Survival Guillotine & Post-Game Dashboard</p>
-        </div>
-
-        <div class="space-y-3">
-            <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Game Mode</label>
-                <div class="grid grid-cols-3 gap-2">
-                    <button id="mode-1p" onclick="setMode('1p')" class="py-2.5 px-2 rounded-xl border-2 font-bold text-xs transition-all border-amber-500 bg-amber-500/10 text-amber-400">
-                        1P High Score
-                    </button>
-                    <button id="mode-2p" onclick="setMode('2p')" class="py-2.5 px-2 rounded-xl border-2 font-bold text-xs transition-all border-slate-600 bg-slate-700/50 text-slate-300 hover:border-slate-500">
-                        2P Secret Pass
-                    </button>
-                    <button id="mode-survival" onclick="setMode('survival')" class="py-2.5 px-2 rounded-xl border-2 font-bold text-xs transition-all border-slate-600 bg-slate-700/50 text-slate-300 hover:border-slate-500">
-                        💀 AI Survival
-                    </button>
-                </div>
-            </div>
-
-            <!-- Player Configuration -->
-            <div id="player-names-container" class="space-y-2">
-                <div>
-                    <label class="block text-[11px] font-semibold text-slate-400 mb-0.5">Your Alchemist Name</label>
-                    <input type="text" id="p1-name-input" value="Player 1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
-                </div>
-                <div id="p2-name-group" class="hidden">
-                    <label class="block text-[11px] font-semibold text-slate-400 mb-0.5">Player 2 Name</label>
-                    <input type="text" id="p2-name-input" value="Player 2" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-amber-500">
-                </div>
-                <div id="ai-count-group" class="hidden space-y-1">
-                    <label class="block text-[11px] font-semibold text-slate-400">AI Opponents (Lowest VP eliminated after 9 rounds)</label>
-                    <select id="ai-count-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-amber-400 font-bold focus:outline-none focus:border-amber-500">
-                        <option value="3">3 AI Opponents (4 Players Total)</option>
-                        <option value="4" selected>4 AI Opponents (5 Players Total)</option>
-                        <option value="5">5 AI Opponents (6 Players Total)</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Set Customization Grid -->
-            <div class="bg-slate-900/80 rounded-xl p-3 border border-slate-700 space-y-2">
-                <div class="flex justify-between items-center border-b border-slate-700 pb-2">
-                    <label class="block text-xs font-semibold text-slate-300">Ingredient Set Mixer</label>
-                    <div class="space-x-1">
-                        <button onclick="setAll(1)" class="px-2 py-1 text-[9px] font-bold rounded bg-slate-700 hover:bg-slate-600 text-slate-300 transition-colors">All 1</button>
-                        <button onclick="setAll(2)" class="px-2 py-1 text-[9px] font-bold rounded bg-slate-700 hover:bg-slate-600 text-slate-300 transition-colors">All 2</button>
-                        <button onclick="setAll(3)" class="px-2 py-1 text-[9px] font-bold rounded bg-slate-700 hover:bg-slate-600 text-slate-300 transition-colors">All 3</button>
-                        <button onclick="setAll(4)" class="px-2 py-1 text-[9px] font-bold rounded bg-slate-700 hover:bg-slate-600 text-slate-300 transition-colors">All 4</button>
-                    </div>
-                </div>
-                
-                <div class="grid grid-cols-2 gap-2">
-                    <div class="flex justify-between items-center bg-slate-800 p-1.5 rounded border border-slate-700">
-                        <span class="text-[10px] font-bold text-red-400">Red Toadstool</span>
-                        <select id="sel-red" onchange="updateSet('red', this.value)" class="bg-slate-900 text-[10px] text-white rounded border border-slate-600 px-1 py-0.5 outline-none font-bold">
-                            <option value="1">Set 1</option><option value="2">Set 2</option><option value="3" selected>Set 3</option><option value="4">Set 4</option>
-                        </select>
-                    </div>
-                    <div class="flex justify-between items-center bg-slate-800 p-1.5 rounded border border-slate-700">
-                        <span class="text-[10px] font-bold text-blue-400">Blue Crow Skull</span>
-                        <select id="sel-blue" onchange="updateSet('blue', this.value)" class="bg-slate-900 text-[10px] text-white rounded border border-slate-600 px-1 py-0.5 outline-none font-bold">
-                            <option value="1">Set 1</option><option value="2">Set 2</option><option value="3" selected>Set 3</option><option value="4">Set 4</option>
-                        </select>
-                    </div>
-                    <div class="flex justify-between items-center bg-slate-800 p-1.5 rounded border border-slate-700">
-                        <span class="text-[10px] font-bold text-green-400">Green Spider</span>
-                        <select id="sel-green" onchange="updateSet('green', this.value)" class="bg-slate-900 text-[10px] text-white rounded border border-slate-600 px-1 py-0.5 outline-none font-bold">
-                            <option value="1">Set 1</option><option value="2">Set 2</option><option value="3" selected>Set 3</option><option value="4">Set 4</option>
-                        </select>
-                    </div>
-                    <div class="flex justify-between items-center bg-slate-800 p-1.5 rounded border border-slate-700">
-                        <span class="text-[10px] font-bold text-yellow-400">Yellow Mandrake</span>
-                        <select id="sel-yellow" onchange="updateSet('yellow', this.value)" class="bg-slate-900 text-[10px] text-white rounded border border-slate-600 px-1 py-0.5 outline-none font-bold">
-                            <option value="1">Set 1</option><option value="2">Set 2</option><option value="3" selected>Set 3</option><option value="4">Set 4</option>
-                        </select>
-                    </div>
-                    <div class="flex justify-between items-center bg-slate-800 p-1.5 rounded border border-slate-700 col-span-2 sm:col-span-1">
-                        <span class="text-[10px] font-bold text-purple-400">Purple Ghost</span>
-                        <select id="sel-purple" onchange="updateSet('purple', this.value)" class="bg-slate-900 text-[10px] text-white rounded border border-slate-600 px-1 py-0.5 outline-none font-bold">
-                            <option value="1">Set 1</option><option value="2">Set 2</option><option value="3">Set 3</option><option value="4">Set 4</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <button onclick="startGame()" class="w-full py-3.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-base rounded-xl shadow-lg transition-all active:scale-[0.98]">
-                START CAMPAIGN
-            </button>
-        </div>
-    </div>
-
-    <!-- PASS & PLAY PRIVACY INTERCEPTOR MODAL -->
-    <div id="pass-privacy-modal" class="fixed inset-0 modal-bg z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-800 border-2 border-amber-500/60 rounded-2xl max-w-md w-full p-6 text-center space-y-6 shadow-2xl relative">
-            <div class="text-5xl">🔒</div>
-            <div class="space-y-2">
-                <h3 class="text-2xl font-black text-amber-400" id="privacy-title">Pass Device</h3>
-                <p class="text-slate-300 text-xs" id="privacy-desc">Please hand the device to the next player in secret so they cannot see your pot progress.</p>
-            </div>
-            <button onclick="unlockSecretTurn()" class="w-full py-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-base rounded-xl transition-all active:scale-95 shadow-lg">
-                I AM READY — REVEAL TURN
-            </button>
-        </div>
-    </div>
-
-    <!-- ACTIVE GAME INTERFACE -->
-    <div id="game-interface" class="w-full max-w-6xl space-y-4 hidden flex-col z-10 relative">
-        <div class="bg-slate-800 rounded-xl p-3 border border-slate-700 flex justify-between items-center shadow-md">
-            <div class="flex items-center space-x-2">
-                <span class="text-amber-400 font-extrabold text-lg">Quacks</span>
-                <button onclick="toggleAlmanacModal()" id="active-set-badge" class="bg-slate-900 hover:bg-slate-700 text-amber-400 text-xs px-2 py-0.5 rounded border border-amber-500/30 transition-colors cursor-pointer">Sets Active</button>
-                <span id="round-indicator" class="bg-emerald-500/20 text-emerald-400 text-xs font-bold px-2 py-0.5 rounded border border-emerald-500/30">Round 1 / 9</span>
-                <span id="survival-stage-badge" class="bg-red-500/20 text-red-400 text-xs font-bold px-2 py-0.5 rounded border border-red-500/30 hidden">Stage 1 (Guillotine)</span>
-            </div>
-            <div class="flex items-center space-x-2">
-                <button onclick="toggleAlmanacModal()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold py-1 px-2.5 rounded-lg border border-slate-600">Almanac</button>
-            </div>
-        </div>
-
-        <div id="fortune-banner" class="bg-indigo-950/80 border border-indigo-500/40 rounded-xl p-3 text-center shadow-inner hidden">
-            <div class="text-[10px] uppercase font-bold text-indigo-300 tracking-wider">🔮 Fortune Teller Event Card (Active This Round)</div>
-            <div id="fortune-title" class="font-extrabold text-amber-300 text-sm mt-0.5">Card Name</div>
-            <div id="fortune-desc" class="text-xs text-slate-300">Modifier description text goes here.</div>
-        </div>
-
-        <div id="boards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <!-- Dynamic Player Board Cards injected via JS -->
-        </div>
-
-        <div class="bg-slate-800 rounded-xl p-3 border border-slate-700 space-y-1">
-            <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Game Activity Log</h3>
-            <div id="game-log" class="text-xs text-slate-300 h-20 overflow-y-auto space-y-1 pr-2">
-                <div>System initialized. Pass and play secret mode enabled.</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODALS -->
-
-    <!-- Droplet Choice Modal -->
-    <div id="droplet-choice-modal" class="fixed inset-0 modal-bg z-[80] hidden flex items-center justify-center p-4">
-        <div class="bg-slate-800 border-2 border-emerald-500/50 rounded-2xl max-w-sm w-full p-6 text-center space-y-5 shadow-2xl relative overflow-hidden">
-            <div class="text-4xl">💧</div>
-            <div>
-                <h3 class="font-black text-2xl text-emerald-400">Droplet Advance!</h3>
-                <p class="text-slate-300 text-xs mt-1">You earned a droplet movement. Where would you like to place it?</p>
-            </div>
-            
-            <div class="grid grid-cols-1 gap-3 pt-2">
-                <button onclick="chooseDropletPath('pot')" class="p-4 bg-slate-900 hover:bg-slate-700 border border-emerald-500/50 rounded-xl flex flex-col items-center justify-center space-y-1 transition-all active:scale-95">
-                    <span class="text-sm font-bold text-slate-200">Advance Starting Pot Space</span>
-                    <span class="text-[10px] text-emerald-400 font-bold">Move permanently forward on spiral</span>
-                </button>
-                <button id="droplet-vial-btn" onclick="chooseDropletPath('vial')" class="p-4 bg-slate-900 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed border border-fuchsia-500/50 rounded-xl flex flex-col items-center justify-center space-y-1 transition-all active:scale-95">
-                    <span class="text-sm font-bold text-slate-200" id="droplet-vial-text">Advance Test Tube (Vial)</span>
-                    <span class="text-[10px] text-fuchsia-400 font-bold" id="droplet-vial-desc">Unlock immediate reward</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Vial Chip Choice Modal -->
-    <div id="vial-chip-choice-modal" class="fixed inset-0 modal-bg z-[90] hidden flex items-center justify-center p-4">
-        <div class="bg-slate-800 border-2 border-fuchsia-500/50 rounded-2xl max-w-sm w-full p-6 text-center space-y-5 shadow-2xl relative overflow-hidden">
-            <div class="text-4xl">🧪</div>
-            <div>
-                <h3 class="font-black text-xl text-fuchsia-400">Test Tube Choice!</h3>
-                <p class="text-slate-300 text-xs mt-1">Choose which chip to add to your bag.</p>
-            </div>
-            
-            <div id="vial-chip-options" class="grid grid-cols-2 gap-3 pt-2"></div>
-        </div>
-    </div>
-
-    <!-- Bonus Alert Modal -->
-    <div id="bonus-alert-modal" class="fixed inset-0 modal-bg z-[70] hidden flex items-center justify-center p-4">
-        <div class="bg-slate-800 border-2 border-emerald-500/50 rounded-2xl max-w-sm w-full p-6 text-center space-y-5 shadow-2xl relative overflow-hidden">
-            <div class="text-5xl animate-bounce">✨</div>
-            <div>
-                <h3 id="bonus-alert-title" class="font-black text-2xl text-emerald-400">Bonus!</h3>
-                <p id="bonus-alert-desc" class="text-slate-300 text-sm mt-2">Details here.</p>
-            </div>
-            <button onclick="dismissBonusModal()" class="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm rounded-xl transition-all active:scale-95 shadow-lg">
-                AWESOME
-            </button>
-        </div>
-    </div>
-
-    <!-- Red Resolution Modal -->
-    <div id="red-resolution-modal" class="fixed inset-0 modal-bg z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-800 border-2 border-red-500/50 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl relative">
-            <div class="flex justify-between items-start border-b border-slate-700/50 pb-2">
-                <h3 class="font-black text-xl text-red-400">Set Aside Red Toadstools</h3>
-                <button onclick="peekBoard('red-resolution-modal')" class="bg-slate-700 hover:bg-slate-600 text-xl px-2 py-1 rounded transition-colors" title="View Board">👁</button>
-            </div>
-            <p class="text-slate-300 text-xs text-center">You stopped drawing. Choose what to do with your set-aside Red chips before moving on.</p>
-            <div id="red-res-chips" class="space-y-2 max-h-48 overflow-y-auto"></div>
-            <div id="red-res-footer"></div>
-        </div>
-    </div>
-
-    <div id="explosion-choice-modal" class="fixed inset-0 modal-bg z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-800 border-2 border-red-500/50 rounded-2xl max-w-md w-full p-6 text-center space-y-5 shadow-2xl relative overflow-hidden">
-            <div class="absolute inset-0 bg-red-900/10 pointer-events-none"></div>
-            <div class="text-4xl animate-bounce">💥</div>
-            <div>
-                <h3 class="font-black text-2xl text-red-400">POT EXPLODED!</h3>
-                <p class="text-slate-300 text-xs mt-1">Your white sum exceeded the limit. Choose your penalty reward for this round.</p>
-            </div>
-            
-            <div class="grid grid-cols-2 gap-3 pt-2">
-                <button onclick="resolveExplosion('vp')" class="p-4 bg-slate-900 hover:bg-slate-700 border border-sky-500/50 rounded-xl flex flex-col items-center justify-center space-y-1 transition-all active:scale-95 group">
-                    <span class="text-xs font-bold text-slate-400 group-hover:text-slate-300">Take Victory Points</span>
-                    <span id="explosion-vp-val" class="text-2xl font-black text-sky-400">+0 VP</span>
-                    <span class="text-[10px] text-red-400 font-bold">Forfeit Coins</span>
-                </button>
-                <button onclick="resolveExplosion('coins')" class="p-4 bg-slate-900 hover:bg-slate-700 border border-amber-500/50 rounded-xl flex flex-col items-center justify-center space-y-1 transition-all active:scale-95 group">
-                    <span class="text-xs font-bold text-slate-400 group-hover:text-slate-300">Take Coins (Shop)</span>
-                    <span id="explosion-coins-val" class="text-2xl font-black text-amber-400">+0 Coins</span>
-                    <span class="text-[10px] text-red-400 font-bold">Forfeit VP</span>
-                </button>
-            </div>
-            <p class="text-[10px] text-slate-500 italic">Rubies are still awarded if your token landed on a Ruby space.</p>
-        </div>
-    </div>
-
-    <div id="dice-modal" class="fixed inset-0 modal-bg z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-800 border-2 border-amber-500/50 rounded-2xl max-w-sm w-full p-6 text-center space-y-5 shadow-2xl relative overflow-hidden">
-            <h3 class="font-black text-2xl text-amber-400">Bonus Die Phase</h3>
-            <p id="dice-player-name" class="text-slate-300 text-sm font-bold">Player 1 earned a roll!</p>
-            
-            <div class="flex justify-center py-4">
-                <div id="dice-container" class="w-24 h-24 bg-slate-700 rounded-2xl border-4 border-amber-500 flex items-center justify-center shadow-inner transition-transform duration-75">
-                    <span id="dice-face" class="text-5xl drop-shadow-md">🎲</span>
-                </div>
-            </div>
-
-            <p id="dice-result-text" class="text-amber-300 font-bold h-6 text-lg"></p>
-
-            <button id="dice-roll-btn" onclick="rollBonusDie()" class="w-full py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm rounded-xl transition-all active:scale-95 shadow-lg">
-                ROLL DIE
-            </button>
-            <button id="dice-continue-btn" onclick="continueDicePhase()" class="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm rounded-xl transition-all active:scale-95 shadow-lg hidden">
-                CONTINUE TO SHOP
-            </button>
-        </div>
-    </div>
-
-    <div id="bag-modal" class="fixed inset-0 modal-bg z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
-            <div class="flex justify-between items-center border-b border-slate-700 pb-2">
-                <h3 id="bag-modal-title" class="font-bold text-lg text-amber-400">Chips Remaining in Bag</h3>
-                <button onclick="closeBagModal()" class="text-slate-400 hover:text-white font-bold text-sm">✕</button>
-            </div>
-            <div id="bag-modal-content" class="space-y-3 text-sm"></div>
-            <button onclick="closeBagModal()" class="w-full py-2.5 bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold text-xs rounded-xl transition-all active:scale-95">Close</button>
-        </div>
-    </div>
-
-    <div id="crow-modal" class="fixed inset-0 modal-bg z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
-            <div class="flex justify-between items-start border-b border-slate-700/50 pb-2">
-                <div>
-                    <h3 class="font-extrabold text-lg text-sky-400">Blue Crow Skull Ability</h3>
-                    <p class="text-slate-300 text-xs">Choose 1 candidate to place immediately, or discard.</p>
-                </div>
-                <button onclick="peekBoard('crow-modal')" class="bg-slate-700 hover:bg-slate-600 text-xl px-2 py-1 rounded transition-colors" title="View Board">👁️</button>
-            </div>
-            <div id="crow-candidates" class="grid grid-cols-2 gap-3 py-2"></div>
-            <button onclick="discardCrowCandidates()" class="w-full py-2.5 bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-xs rounded-xl transition-all active:scale-95">
-                Discard Candidates Back to Bag
-            </button>
-        </div>
-    </div>
-
-    <div id="end-round-modal" class="fixed inset-0 modal-bg z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl my-auto">
-            <div class="text-center space-y-1 border-b border-slate-700 pb-3">
-                <h3 id="end-round-title" class="font-black text-2xl text-amber-400">End of Round Summary</h3>
-                <p id="end-round-subtitle" class="text-slate-400 text-xs">Market & Ruby Purchase Phase</p>
-            </div>
-            <div id="round-rewards-summary" class="bg-slate-900/80 p-3 rounded-xl border border-slate-700 space-y-2 text-xs"></div>
-
-            <!-- Green Spider Set 2 Reward Interceptor -->
-            <div id="green-spider-rewards-container" class="bg-slate-900/80 p-4 rounded-xl border border-green-500/50 hidden"></div>
-
-            <!-- Standard Shop UI -->
-            <div id="shop-ui-elements" class="space-y-4">
-                <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-700 space-y-2">
-                    <div class="flex justify-between items-center">
-                        <h4 class="font-bold text-xs text-rose-400 uppercase tracking-wide">Ruby Purchases</h4>
-                        <span id="market-rubies-left" class="text-xs font-bold text-rose-400 bg-rose-500/20 px-2 py-0.5 rounded border border-rose-500/30">Rubies: 2</span>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" id="ruby-purchases-container"></div>
-                </div>
-
-                <div class="space-y-2">
-                    <div class="flex justify-between items-center">
-                        <h4 class="font-bold text-xs text-amber-400 uppercase tracking-wide">Market Catalog</h4>
-                        <span id="market-coins-left" class="text-xs font-bold text-emerald-400 bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/30">Coins: 0</span>
-                    </div>
-                    <div id="market-catalog" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1"></div>
-                </div>
-            </div>
-
-            <button id="shop-next-btn" onclick="advanceShop()" class="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-black text-sm rounded-xl shadow-lg mt-4 transition-all active:scale-[0.98]">
-                ADVANCE TO NEXT ROUND
-            </button>
-        </div>
-    </div>
-
-    <!-- SURVIVAL ELIMINATION MODAL -->
-    <div id="survival-elimination-modal" class="fixed inset-0 modal-bg z-[100] hidden flex items-center justify-center p-4">
-        <div class="bg-slate-800 border-2 border-red-500/60 rounded-2xl max-w-md w-full p-6 text-center space-y-5 shadow-2xl relative overflow-hidden">
-            <div class="text-5xl animate-bounce">🪓</div>
-            <div>
-                <h3 class="font-black text-2xl text-red-400">Guillotine Elimination!</h3>
-                <p id="elimination-desc" class="text-slate-300 text-xs mt-2">After 9 rounds, the lowest scoring alchemist has been eliminated from the tournament.</p>
-            </div>
-            
-            <div id="eliminated-player-card" class="bg-slate-900 border border-red-500/30 p-4 rounded-xl text-center space-y-1">
-                <div id="eliminated-name" class="font-extrabold text-lg text-red-400">Player Name</div>
-                <div id="eliminated-vp" class="text-xs text-slate-400">Final VP: 0</div>
-            </div>
-
-            <button onclick="continueSurvivalStage()" class="w-full py-3.5 bg-red-500 hover:bg-red-400 text-slate-950 font-black text-sm rounded-xl transition-all active:scale-95 shadow-lg">
-                ADVANCE TO NEXT STAGE
-            </button>
-        </div>
-    </div>
-
-    <!-- GAME OVER / POST-GAME DASHBOARD MODAL -->
-    <div id="game-over-modal" class="fixed inset-0 modal-bg z-[100] hidden flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-3xl w-full p-6 text-center space-y-5 shadow-2xl my-auto">
-            <div class="space-y-1">
-                <h2 id="game-over-title" class="text-3xl font-black text-amber-400">Campaign Completed!</h2>
-                <p id="game-over-subtitle" class="text-slate-400 text-xs">Post-Game Analytical Dashboard & Performance Analysis</p>
-            </div>
-
-            <div id="game-over-winner-banner" class="bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-amber-500/20 border border-amber-500/40 p-4 rounded-xl text-center space-y-1">
-                <div class="text-xs font-bold text-amber-400 uppercase tracking-widest">Tournament Champion</div>
-                <div id="champion-name" class="text-2xl font-extrabold text-white">Player 1</div>
-                <div id="champion-vp" class="text-xs text-slate-300">Total Score: 0 VP</div>
-            </div>
-
-            <!-- Dashboard Analytics Table -->
-            <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 space-y-3 text-left">
-                <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider">📊 Player Analytics & Luck Variance Dashboard</h3>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-xs text-slate-300">
-                        <thead class="bg-slate-800 text-slate-400 border-b border-slate-700">
-                            <tr>
-                                <th class="p-2 text-left">Player</th>
-                                <th class="p-2 text-center">Score</th>
-                                <th class="p-2 text-center">Bust Rate</th>
-                                <th class="p-2 text-center">Luck Rating</th>
-                                <th class="p-2 text-center">Chips Bought</th>
-                                <th class="p-2 text-center">Rubies Spent</th>
-                            </tr>
-                        </thead>
-                        <tbody id="dashboard-stats-tbody" class="divide-y divide-slate-800"></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <button onclick="location.reload()" class="w-full py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm rounded-xl transition-all active:scale-95 shadow-lg">
-                RETURN TO LOBBY
-            </button>
-        </div>
-    </div>
-
-    <!-- Almanac & Goals Modal -->
-    <div id="almanac-modal" class="fixed inset-0 modal-bg z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-800 border border-slate-700 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
-            <div class="flex justify-between items-center border-b border-slate-700 pb-2">
-                <h3 id="almanac-title" class="font-bold text-lg text-amber-400">Active Ingredient Rules</h3>
-                <button onclick="toggleAlmanacModal()" class="text-slate-400 hover:text-white font-bold text-sm">✕</button>
-            </div>
-            <div id="almanac-content" class="space-y-3 text-xs max-h-[60vh] overflow-y-auto pr-1"></div>
-            <button onclick="toggleAlmanacModal()" class="w-full py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs rounded-xl transition-all active:scale-95">Close Almanac</button>
-        </div>
-    </div>
-
-    <script>
-        const TRACK = [
-            { space: 0, vp: 0, coins: 0, ruby: false }, { space: 1, vp: 0, coins: 1, ruby: false },
-            { space: 2, vp: 0, coins: 2, ruby: false }, { space: 3, vp: 0, coins: 3, ruby: false },
-            { space: 4, vp: 0, coins: 4, ruby: false }, { space: 5, vp: 0, coins: 5, ruby: true },
-            { space: 6, vp: 1, coins: 6, ruby: false }, { space: 7, vp: 1, coins: 7, ruby: false },
-            { space: 8, vp: 1, coins: 8, ruby: false }, { space: 9, vp: 1, coins: 9, ruby: true },
-            { space: 10, vp: 2, coins: 10, ruby: false }, { space: 11, vp: 2, coins: 11, ruby: false },
-            { space: 12, vp: 2, coins: 12, ruby: false }, { space: 13, vp: 2, coins: 13, ruby: false },
-            { space: 14, vp: 3, coins: 14, ruby: true }, { space: 15, vp: 3, coins: 15, ruby: false },
-            { space: 16, vp: 3, coins: 15, ruby: true }, { space: 17, vp: 3, coins: 16, ruby: false },
-            { space: 18, vp: 4, coins: 16, ruby: false }, { space: 19, vp: 4, coins: 17, ruby: false },
-            { space: 20, vp: 4, coins: 17, ruby: true }, { space: 21, vp: 4, coins: 18, ruby: false },
-            { space: 22, vp: 5, coins: 18, ruby: false }, { space: 23, vp: 5, coins: 19, ruby: false },
-            { space: 24, vp: 5, coins: 19, ruby: true }, { space: 25, vp: 5, coins: 20, ruby: false },
-            { space: 26, vp: 6, coins: 20, ruby: false }, { space: 27, vp: 6, coins: 21, ruby: false },
-            { space: 28, vp: 6, coins: 21, ruby: true }, { space: 29, vp: 7, coins: 22, ruby: false },
-            { space: 30, vp: 7, coins: 22, ruby: false }, { space: 31, vp: 7, coins: 23, ruby: false },
-            { space: 32, vp: 8, coins: 23, ruby: true }, { space: 33, vp: 8, coins: 24, ruby: false }
-        ];
-
-        const VIAL_REWARDS = [
-            {icon: '💎', desc: '+1 Ruby'},
-            {icon: '🌟1', desc: '+1 VP'},
-            {icon: '🔵1', desc: '+Blue 1'},
-            {icon: '💎', desc: '+1 Ruby'},
-            {icon: '⚫1', desc: '+Black 1'},
-            {icon: '🌟2', desc: '+2 VP'},
-            {icon: '💎', desc: '+1 Ruby'},
-            {icon: '❓', desc: 'Red 2 or Green 2'},
-            {icon: '🌟3', desc: '+3 VP'},
-            {icon: '💎', desc: '+1 Ruby'},
-            {icon: '❓', desc: 'Yel 4 or Purp 2'},
-            {icon: '🌟4', desc: '+4 VP'},
-        ];
-
-        const FORTUNE_TELLER_CARDS = [
-            { id: 'feast', title: "The Alchemist's Feast", desc: "All players draw 1 extra white chip from their bag and place it in their pot before starting." },
-            { id: 'market', title: "Flea Market", desc: "Ingredient chips cost 1 coin less during this round's market phase." },
-            { id: 'flask', title: "Blessed Flask", desc: "Potion refills cost only 1 Ruby this round." },
-            { id: 'rubies', title: "Ruby Rain", desc: "Every player immediately gains 1 bonus Ruby at the start of the round." }
-        ];
-
-        let activeFortuneCard = null;
-
-        const SET_ALMANAC = {
-            1: { orange: "Solid pot filler.", red: "+1-2 spaces based on Pumpkins.", blue: "Draw & pick candidate chips.", green: "Ruby if last/next-to-last.", yellow: "Doubled after White chip.", purple: "Bonus if opponent has more." },
-            2: { orange: "Standard.", red: "Set aside drawn red chips for later decision.", blue: "Protect against explosion penalties.", green: "Grants free chips depending on value.", yellow: "Doubles NEXT drawn chip.", purple: "VP scaling." },
-            3: { orange: "Standard.", red: "Moves extra spaces equal to preceding White chip.", blue: "Ruby on Ruby space.", green: "Jump bonus if white sum equals exactly 7.", yellow: "Increases white explosion limit to 8 or 9.", purple: "Zone VP." },
-            4: { orange: "Standard.", red: "White 1 chips move 2 spaces if Red in pot.", blue: "VP on Ruby space.", green: "Ruby for Droplet advance.", yellow: "Scales with total Yellow.", purple: "Ruby on even spaces." }
-        };
-
-        let activeSets = { red: 1, blue: 1, green: 1, yellow: 1, purple: 1 };
-
-        let audioCtx;
-        function initAudio() {
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-        }
-
-        function playSound(type) {
-            if (!audioCtx) return;
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.connect(gain); gain.connect(audioCtx.destination);
-
-            if (type === 'draw') {
-                osc.type = 'sine'; osc.frequency.setValueAtTime(500, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(900, audioCtx.currentTime + 0.08);
-                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
-                osc.start(); osc.stop(audioCtx.currentTime + 0.08);
-            } else if (type === 'potion') {
-                osc.type = 'triangle'; osc.frequency.setValueAtTime(350, audioCtx.currentTime);
-                osc.frequency.linearRampToValueAtTime(750, audioCtx.currentTime + 0.15);
-                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-                gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
-                osc.start(); osc.stop(audioCtx.currentTime + 0.15);
-            } else if (type === 'explode') {
-                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(120, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(20, audioCtx.currentTime + 0.4);
-                gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
-                osc.start(); osc.stop(audioCtx.currentTime + 0.4);
-            } else if (type === 'coin') {
-                osc.type = 'sine'; osc.frequency.setValueAtTime(900, audioCtx.currentTime);
-                osc.frequency.setValueAtTime(1300, audioCtx.currentTime + 0.05);
-                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
-                osc.start(); osc.stop(audioCtx.currentTime + 0.12);
-            }
-        }
-
-        let particles = [];
-        function createParticles(x, y, colorStr, isExplosion = false) {
-            const count = isExplosion ? 50 : 12;
-            for(let i=0; i<count; i++) {
-                particles.push({
-                    x: x, y: y,
-                    vx: (Math.random() - 0.5) * (isExplosion ? 9 : 3.5),
-                    vy: (Math.random() - 0.5) * (isExplosion ? 9 : 3.5),
-                    life: 1.0, color: isExplosion ? '#ef4444' : colorStr
-                });
-            }
-        }
-
-        let gameMode = '1p';
-        let currentRound = 1;
-        let survivalStage = 1;
-        let activePlayerIndex = 0;
-        let currentShopperIndex = 0;
-        let currentTurnCoins = 0;
-        let currentTurnPurchases = [];
-        
-        let pendingExplosionPlayer = null;
-        let pendingCrowCandidates = [];
-        let pendingBonusCallback = null;
-        
-        let pendingDropletPlayer = null;
-        let pendingDropletContext = null;
-        
-        let players = [];
-        
-        let eligibleDiceRollers = [];
-        let currentDiceRollerIndex = 0;
-
-        const DICE_FACES = [
-            { id: 'vp1a', text: '+1 VP', icon: '🌟', vp: 1, ruby: 0, droplet: 0, pumpkin: 0 },
-            { id: 'vp1b', text: '+1 VP', icon: '🌟', vp: 1, ruby: 0, droplet: 0, pumpkin: 0 },
-            { id: 'vp2', text: '+2 VP', icon: '🌟🌟', vp: 2, ruby: 0, droplet: 0, pumpkin: 0 },
-            { id: 'ruby', text: '+1 Ruby', icon: '💎', vp: 0, ruby: 1, droplet: 0, pumpkin: 0 },
-            { id: 'droplet', text: '+1 Droplet Space', icon: '💧', vp: 0, ruby: 0, droplet: 1, pumpkin: 0 },
-            { id: 'pumpkin', text: '+1 Pumpkin (to bag)', icon: '🎃', vp: 0, ruby: 0, droplet: 0, pumpkin: 1 }
-        ];
-
-        function createNewPlayerState(name, isAI = false) {
-            return {
-                name: name, isAI: isAI, isEliminated: false,
-                droplet: 0, testTubeLevel: 0, ratTails: 0, potionFull: true, vp: 0, rubies: 2, whiteSum: 0,
-                currentSpace: 0, exploded: false, explosionChoice: null, finished: false, drawnChips: [],
-                greenSpiderUses: 0, blueSafetyTokens: 0, explodedProtected: false, 
-                asideRedChips: [], pendingGreenRewards: [], green3Triggered: false,
-                // Stats tracking for dashboard
-                stats: {
-                    totalDraws: 0,
-                    bustCount: 0,
-                    expectedBustAccumulator: 0,
-                    chipsBought: 0,
-                    rubiesSpent: 0
-                },
-                bag: [
-                    { color: 'white', val: 1, name: 'White 1' }, { color: 'white', val: 1, name: 'White 1' },
-                    { color: 'white', val: 1, name: 'White 1' }, { color: 'white', val: 2, name: 'White 2' },
-                    { color: 'white', val: 3, name: 'White 3' }, { color: 'orange', val: 1, name: 'Orange Pumpkin 1' },
-                    { color: 'green', val: 1, name: 'Green Garden Spider 1' }
-                ]
-            };
-        }
-
-        function setMode(mode) {
-            gameMode = mode;
-            document.getElementById('mode-1p').className = mode === '1p' ? 'py-2.5 px-2 rounded-xl border-2 font-bold text-xs transition-all border-amber-500 bg-amber-500/10 text-amber-400' : 'py-2.5 px-2 rounded-xl border-2 font-bold text-xs transition-all border-slate-600 bg-slate-700/50 text-slate-300 hover:border-slate-500';
-            document.getElementById('mode-2p').className = mode === '2p' ? 'py-2.5 px-2 rounded-xl border-2 font-bold text-xs transition-all border-amber-500 bg-amber-500/10 text-amber-400' : 'py-2.5 px-2 rounded-xl border-2 font-bold text-xs transition-all border-slate-600 bg-slate-700/50 text-slate-300 hover:border-slate-500';
-            document.getElementById('mode-survival').className = mode === 'survival' ? 'py-2.5 px-2 rounded-xl border-2 font-bold text-xs transition-all border-red-500 bg-red-500/10 text-red-400' : 'py-2.5 px-2 rounded-xl border-2 font-bold text-xs transition-all border-slate-600 bg-slate-700/50 text-slate-300 hover:border-slate-500';
-
-            document.getElementById('p2-name-group').classList.toggle('hidden', mode !== '2p');
-            document.getElementById('ai-count-group').classList.toggle('hidden', mode !== 'survival');
-        }
-
-        function setAll(val) {
-            ['red', 'blue', 'green', 'yellow', 'purple'].forEach(color => {
-                activeSets[color] = parseInt(val);
-                document.getElementById(`sel-${color}`).value = val;
-            });
-        }
-
-        function updateSet(color, val) {
-            activeSets[color] = parseInt(val);
-        }
-
-        function peekBoard(modalId) {
-            document.getElementById(modalId).classList.add('hidden');
-            const returnBtn = document.getElementById('peek-return-btn');
-            returnBtn.classList.remove('hidden');
-            returnBtn.onclick = () => {
-                returnBtn.classList.add('hidden');
-                document.getElementById(modalId).classList.remove('hidden');
-            };
-        }
-
-        function showBonusModal(title, desc, callback) {
-            document.getElementById('bonus-alert-title').innerText = title;
-            document.getElementById('bonus-alert-desc').innerText = desc;
-            pendingBonusCallback = callback;
-            document.getElementById('bonus-alert-modal').classList.remove('hidden');
-        }
-
-        function dismissBonusModal() {
-            document.getElementById('bonus-alert-modal').classList.add('hidden');
-            if (pendingBonusCallback) {
-                let cb = pendingBonusCallback;
-                pendingBonusCallback = null;
-                cb();
-            }
-        }
-
-        function startGame() {
-            initAudio();
-            const p1Name = document.getElementById('p1-name-input').value || "Player 1";
-            players = [];
-            players.push(createNewPlayerState(p1Name, false));
-
-            if (gameMode === '2p') {
-                const p2Name = document.getElementById('p2-name-input').value || "Player 2";
-                players.push(createNewPlayerState(p2Name, false));
-            } else if (gameMode === 'survival') {
-                const aiCount = parseInt(document.getElementById('ai-count-select').value);
-                const aiNames = ["Alchemist Bot", "Brewmaster Bot", "Potion Master", "Cauldron AI", "Quack-Bot"];
-                for(let i = 0; i < aiCount; i++) {
-                    players.push(createNewPlayerState(aiNames[i], true));
-                }
-            }
-
-            document.getElementById('survival-stage-badge').classList.toggle('hidden', gameMode !== 'survival');
-            document.getElementById('setup-screen').classList.add('hidden');
-            document.getElementById('game-interface').classList.remove('hidden');
-            document.getElementById('game-interface').classList.add('flex');
-
-            buildPlayerBoardsDom();
-            initRoundState();
-            renderAll();
-            logEvent(`Campaign started! Round 1 begins.`);
-            requestAnimationFrame(animate);
-        }
-
-        function buildPlayerBoardsDom() {
-            const container = document.getElementById('boards-container');
-            container.innerHTML = players.map((p, idx) => `
-                <div id="p${idx}-card" class="bg-slate-800 rounded-2xl p-4 border ${idx === 0 ? 'border-2 border-amber-500/50' : 'border-slate-700'} shadow-xl space-y-3 relative ${p.isEliminated ? 'opacity-40 grayscale pointer-events-none' : ''}">
-                    <div class="flex justify-between items-center border-b border-slate-700/60 pb-2">
-                        <div class="flex items-center space-x-2">
-                            <div class="w-3 h-3 rounded-full ${p.isAI ? 'bg-fuchsia-400' : (idx===0?'bg-amber-400':'bg-sky-400')}"></div>
-                            <h2 class="font-bold ${idx===0?'text-amber-300':'text-slate-300'} text-base">${p.name} ${p.isAI ? '🤖' : ''}</h2>
-                        </div>
-                        <div class="flex items-center space-x-2">
-                            <button onclick="openBagModal(${idx})" class="bg-slate-700 hover:bg-slate-600 text-cyan-300 text-[10px] font-bold py-1 px-2 rounded border border-cyan-500/30">🎒 Bag</button>
-                            <div class="text-xs font-semibold space-x-2">
-                                <span class="text-emerald-400">Coins: <strong id="p${idx}-coins-val">0</strong></span>
-                                <span class="text-sky-400">VP: <strong id="p${idx}-vp-val">0</strong></span>
-                                <span class="text-rose-400">Rubies: <strong id="p${idx}-rubies-val">2</strong></span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="relative w-full aspect-square bg-slate-900 rounded-xl overflow-hidden border border-slate-700 flex items-center justify-center">
-                        <canvas id="p${idx}-canvas" class="w-full h-full cursor-pointer"></canvas>
-                        <div id="p${idx}-tooltip" class="absolute bottom-2 left-2 right-2 bg-slate-950/90 border border-slate-700 p-2 rounded-lg text-xs text-slate-200 pointer-events-none hidden shadow-lg text-center z-20">
-                            Hover space to inspect...
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-3 gap-2 text-center text-xs bg-slate-900/60 p-2 rounded-xl border border-slate-700/50">
-                        <div>
-                            <div class="text-slate-400">White Sum</div>
-                            <div id="p${idx}-white-sum" class="font-bold text-slate-100 text-sm">0 / 7</div>
-                        </div>
-                        <div>
-                            <div class="text-slate-400">Position</div>
-                            <div id="p${idx}-position" class="font-bold text-amber-400 text-sm">Space 0</div>
-                        </div>
-                        <div>
-                            <div class="text-slate-400">Potion</div>
-                            <div id="p${idx}-potion-status" class="font-bold text-cyan-400 text-sm">Ready</div>
-                        </div>
-                    </div>
-
-                    <!-- Test Tube Track -->
-                    <div class="bg-slate-900/60 p-2 rounded-xl border border-slate-700/50 space-y-1">
-                        <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider flex justify-between">
-                            <span>🧪 Test Tube (Vial) Tracker</span>
-                            <span id="p${idx}-vial-level" class="text-fuchsia-400">Level 0 / 12</span>
-                        </div>
-                        <div class="flex overflow-x-auto hide-scroll gap-1 pb-1" id="p${idx}-vial-track"></div>
-                    </div>
-
-                    <div class="bg-slate-900/80 rounded-xl p-2.5 border border-slate-700 space-y-1.5">
-                        <div class="flex justify-between items-center">
-                            <h3 class="text-[11px] font-bold text-amber-400 uppercase tracking-wider">Ingredients Placed</h3>
-                            <span id="p${idx}-placed-count" class="text-[10px] text-slate-400">0 chips</span>
-                        </div>
-                        <div id="p${idx}-placed-chips" class="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto pr-1 text-xs">
-                            <span class="text-slate-500 text-[11px] italic">No chips drawn yet.</span>
-                        </div>
-                    </div>
-
-                    <div id="p${idx}-aside-red-container" class="bg-slate-900/80 rounded-xl p-2.5 border border-red-500/40 space-y-1.5 hidden">
-                        <div class="flex justify-between items-center">
-                            <h3 class="text-[11px] font-bold text-red-400 uppercase tracking-wider">Set Aside (Red Toadstools)</h3>
-                        </div>
-                        <div id="p${idx}-aside-red" class="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto pr-1 text-xs"></div>
-                    </div>
-
-                    <div id="p${idx}-controls" class="space-y-2">
-                        <div class="bg-slate-900 rounded-lg p-2 border border-slate-700">
-                            <div class="flex justify-between text-[10px] font-bold mb-1">
-                                <span class="text-slate-400">Odds of Exploding <span id="p${idx}-bust-shield"></span></span>
-                                <span id="p${idx}-bust-text" class="text-emerald-400">0%</span>
-                            </div>
-                            <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                                <div id="p${idx}-bust-bar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
-                            </div>
-                        </div>
-                        ${!p.isAI ? `
-                        <div class="grid grid-cols-2 gap-2">
-                            <button id="p${idx}-draw-btn" onclick="drawChip(${idx})" class="py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm rounded-xl shadow-lg transition-all active:scale-[0.98]">
-                                DRAW CHIP
-                            </button>
-                            <button id="p${idx}-stop-btn" onclick="stopTurn(${idx})" class="py-3 bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-sm rounded-xl shadow-lg transition-all active:scale-[0.98]">
-                                STOP DRAWING
-                            </button>
-                        </div>
-                        <button id="p${idx}-potion-btn" onclick="usePotion(${idx})" class="w-full py-2 bg-slate-700 hover:bg-slate-600 text-cyan-300 font-bold text-xs rounded-lg border border-cyan-500/30 flex items-center justify-center space-x-1 transition-all active:scale-[0.98]">
-                            <span>Drink Potion (Return Last Chip)</span>
-                        </button>
-                        ` : `<div class="p-3 bg-slate-900 border border-slate-700 rounded-xl text-center text-xs text-fuchsia-400 font-bold">🤖 Automated AI Player</div>`}
-                    </div>
-                </div>
-            `).join('');
-
-            players.forEach((_, idx) => setupBoardInspector(idx));
-        }
-
-        function initRoundState() {
-            activeFortuneCard = null;
-            document.getElementById('fortune-banner').classList.add('hidden');
-
-            if (currentRound >= 2) {
-                activeFortuneCard = FORTUNE_TELLER_CARDS[Math.floor(Math.random() * FORTUNE_TELLER_CARDS.length)];
-                document.getElementById('fortune-title').innerText = activeFortuneCard.title;
-                document.getElementById('fortune-desc').innerText = activeFortuneCard.desc;
-                document.getElementById('fortune-banner').classList.remove('hidden');
-                logEvent(`🔮 Fortune Teller Card Drawn: ${activeFortuneCard.title}`);
-
-                if (activeFortuneCard.id === 'rubies') {
-                    players.forEach(p => { if(!p.isEliminated) p.rubies += 1; });
-                }
-            }
-            
-            if (currentRound === 6) {
-                players.forEach(p => {
-                    if(!p.isEliminated) p.bag.push({ color: 'white', val: 1, name: 'White 1' });
-                });
-                logEvent(`⚪ ROUND 6 BONUS: Added 1 extra White 1-chip to everyone's bag!`);
-            }
-
-            let activePlayers = players.filter(p => !p.isEliminated);
-            let maxVP = Math.max(...activePlayers.map(p => p.vp));
-
-            players.forEach(p => {
-                if (p.isEliminated) return;
-                p.drawnChips = []; p.whiteSum = 0;
-                
-                if (players.length > 1 && currentRound >= 2) {
-                    p.ratTails = Math.floor((maxVP - p.vp) / 2);
-                } else {
-                    p.ratTails = 0;
-                }
-                
-                p.currentSpace = p.droplet + p.ratTails;
-                p.exploded = false; p.finished = false; p.explosionChoice = null;
-                p.greenSpiderUses = 0; p.blueSafetyTokens = 0; p.explodedProtected = false;
-                p.pendingGreenRewards = []; p.green3Triggered = false;
-                
-                // Clear any lingering set-aside chips back to the bag
-                p.asideRedChips = []; 
-
-                if (activeFortuneCard && activeFortuneCard.id === 'feast') {
-                    const whiteChip = { color: 'white', val: 1, name: 'White 1' };
-                    p.currentSpace = Math.min(33, p.currentSpace + 1);
-                    p.drawnChips.push({ ...whiteChip, space: p.currentSpace });
-                    p.whiteSum += 1;
-                }
-            });
-
-            activePlayerIndex = players.findIndex(p => !p.isEliminated);
-            currentTurnPurchases = [];
-            
-            if (gameMode === '2p' && activePlayerIndex === 0) {
-                showPrivacyInterceptor(0);
-            } else {
-                updateControlsState();
-            }
-
-            processAITurns();
-        }
-
-        function processAITurns() {
-            players.forEach((p, idx) => {
-                if (p.isAI && !p.isEliminated && !p.finished) {
-                    runAITurn(idx);
-                }
-            });
-        }
-
-        function runAITurn(pIdx) {
-            const p = players[pIdx];
-            while(!p.finished && !p.exploded) {
-                let available = getUndrawnBag(p);
-                if (available.length === 0) {
-                    p.finished = true;
-                    break;
-                }
-
-                let yellowCount = p.drawnChips.filter(c => c.color === 'yellow').length;
-                let maxWhite = 7;
-                if (activeSets.yellow === 3) {
-                    if (yellowCount >= 3) maxWhite = 9;
-                    else if (yellowCount >= 1) maxWhite = 8;
-                }
-                let safeRemaining = maxWhite - p.whiteSum;
-                let bustChips = available.filter(c => c.color === 'white' && c.val > safeRemaining).length;
-                let bustOdds = (bustChips / available.length) * 100;
-
-                p.stats.expectedBustAccumulator += (bustOdds / 100);
-
-                if (bustOdds > 35 && p.whiteSum >= 5) {
-                    p.finished = true;
-                    logEvent(`🤖 ${p.name} stopped drawing at Space ${p.currentSpace} (${Math.round(bustOdds)}% bust risk).`);
-                    break;
-                }
-
-                const randIdx = Math.floor(Math.random() * available.length);
-                const chip = available[randIdx];
-                p.stats.totalDraws++;
-                executeChipPlacement(pIdx, chip);
-
-                if (p.exploded && p.potionFull) {
-                    const last = p.drawnChips[p.drawnChips.length - 1];
-                    if (last && last.color === 'white') {
-                        p.drawnChips.pop();
-                        p.whiteSum -= last.val;
-                        p.currentSpace = p.drawnChips.length > 0 ? p.drawnChips[p.drawnChips.length - 1].space : (p.droplet + p.ratTails);
-                        p.potionFull = false;
-                        p.exploded = false;
-                        p.finished = false;
-                        logEvent(`🤖 ${p.name} used their Potion to save their pot!`);
-                    }
-                }
-            }
-        }
-
-        function showPrivacyInterceptor(pIdx) {
-            const p = players[pIdx];
-            document.getElementById('privacy-title').innerText = `Pass to ${p.name}`;
-            document.getElementById('privacy-desc').innerText = `Hand the device to ${p.name}. Keep your pot contents secret until you finish or stop your turn!`;
-            document.getElementById('pass-privacy-modal').classList.remove('hidden');
-        }
-
-        function unlockSecretTurn() {
-            document.getElementById('pass-privacy-modal').classList.add('hidden');
-            updateControlsState();
-        }
-
-        function drawChip(pIdx) {
-            initAudio();
-            const p = players[pIdx];
-            if (p.finished || p.exploded) return;
-            const available = getUndrawnBag(p);
-            if (available.length === 0) {
-                logEvent(`${p.name}'s bag is empty! Forced to stop.`);
-                stopTurn(pIdx); return;
-            }
-            p.stats.totalDraws++;
-            const randIdx = Math.floor(Math.random() * available.length);
-            executeChipPlacement(pIdx, available[randIdx]);
-        }
-
-        function executeChipPlacement(pIdx, chip) {
-            const p = players[pIdx];
-
-            if (chip.color === 'red' && activeSets.red === 2) {
-                p.asideRedChips.push(chip);
-                playSound('draw');
-                logEvent(`🍄 ${p.name} drew a ${chip.name} and set it aside for later.`);
-                renderAll();
-                return;
-            }
-
-            let moveDist = chip.val;
-
-            if (chip.color === 'red' && activeSets.red === 1) {
-                const pumpkinCount = p.drawnChips.filter(c => c.color === 'orange').length;
-                if (pumpkinCount >= 3) moveDist += 2;
-                else if (pumpkinCount >= 1) moveDist += 1;
-            } 
-            else if (chip.color === 'red' && activeSets.red === 3) {
-                if (p.drawnChips.length > 0) {
-                    const lastChip = p.drawnChips[p.drawnChips.length - 1];
-                    if (lastChip.color === 'white') moveDist += lastChip.val;
-                }
-            }
-            else if (chip.color === 'yellow' && activeSets.yellow === 1) {
-                if (p.drawnChips.length > 0 && p.drawnChips[p.drawnChips.length - 1].color === 'white') {
-                    moveDist *= 2;
-                }
-            }
-
-            if (activeSets.yellow === 2 && p.drawnChips.length > 0) {
-                const lastChip = p.drawnChips[p.drawnChips.length - 1];
-                if (lastChip.color === 'yellow') moveDist *= 2;
-            }
-
-            if (chip.color === 'white' && chip.val === 1 && activeSets.red === 4) {
-                if (p.drawnChips.some(c => c.color === 'red')) moveDist = 2; 
-            }
-
-            p.currentSpace = Math.min(33, p.currentSpace + moveDist);
-            const placedChip = { ...chip, space: p.currentSpace };
-            p.drawnChips.push(placedChip);
-
-            if (chip.color === 'blue') {
-                const landedOnRuby = TRACK[p.currentSpace] ? TRACK[p.currentSpace].ruby : false;
-                if (landedOnRuby) {
-                    if (activeSets.blue === 3) p.rubies += 1;
-                    else if (activeSets.blue === 4) p.vp += chip.val;
-                }
-            }
-            
-            let wasProtectedByBlue = p.blueSafetyTokens > 0 && activeSets.blue === 2;
-
-            if (chip.color === 'white') p.whiteSum += chip.val;
-
-            playSound('draw');
-            const pt = getTrackCoords()[p.currentSpace] || getTrackCoords()[33];
-            createParticles(pt.x, pt.y, getChipHex(chip.color));
-            if(!p.isAI) logEvent(`${p.name} drew ${chip.name} -> Moved to Space ${p.currentSpace}`);
-
-            if (chip.color === 'blue' && activeSets.blue === 1 && !p.isAI) {
-                triggerCrowSkullAbility(pIdx, chip.val);
-                return;
-            }
-
-            const yellowCount = p.drawnChips.filter(c => c.color === 'yellow').length;
-            let maxWhite = 7;
-            if (activeSets.yellow === 3) {
-                if (yellowCount >= 3) maxWhite = 9;
-                else if (yellowCount >= 1) maxWhite = 8;
-            }
-
-            if (p.whiteSum > maxWhite) {
-                p.exploded = true; p.finished = true;
-                p.stats.bustCount++;
-                playSound('explode');
-                createParticles(200, 200, '#ef4444', true);
-
-                if (wasProtectedByBlue) p.explodedProtected = true;
-                logEvent(`💥 BOOM! ${p.name}'s pot exploded (${p.whiteSum} white)!`);
-                initiateTurnEndPhase(pIdx);
-                return;
-            }
-            
-            if (wasProtectedByBlue) p.blueSafetyTokens--;
-            if (chip.color === 'blue' && activeSets.blue === 2) p.blueSafetyTokens = chip.val;
-
-            renderAll();
-        }
-
-        function triggerCrowSkullAbility(pIdx, crowVal) {
-            const p = players[pIdx];
-            const pool = getUndrawnBag(p);
-            if (pool.length === 0) { renderAll(); return; }
-            pendingCrowCandidates = [];
-            const count = Math.min(crowVal, pool.length); 
-            for (let i = 0; i < count; i++) {
-                const rand = Math.floor(Math.random() * pool.length);
-                pendingCrowCandidates.push(pool.splice(rand, 1)[0]);
-            }
-            const container = document.getElementById('crow-candidates');
-            container.innerHTML = pendingCrowCandidates.map((c, idx) => `
-                <button onclick="selectCrowCandidate(${idx})" class="p-3 bg-slate-900 hover:bg-slate-700 border border-slate-600 rounded-xl flex flex-col items-center space-y-1">
-                    <span class="font-bold text-xs text-amber-400">${c.name}</span>
-                    <span class="text-[10px] text-slate-400">Value ${c.val}</span>
-                </button>
-            `).join('');
-            document.getElementById('crow-modal').classList.remove('hidden');
-        }
-
-        function selectCrowCandidate(cIdx) {
-            document.getElementById('crow-modal').classList.add('hidden');
-            executeChipPlacement(activePlayerIndex, pendingCrowCandidates[cIdx]);
-        }
-
-        function discardCrowCandidates() {
-            document.getElementById('crow-modal').classList.add('hidden');
-            logEvent(`${players[activePlayerIndex].name} discarded Crow candidates.`);
-            renderAll();
-        }
-
-        function usePotion(pIdx) {
-            const p = players[pIdx];
-            if (!p.potionFull || p.exploded || p.drawnChips.length === 0) return;
-            const lastChip = p.drawnChips.pop();
-            
-            if (lastChip.color === 'white') p.whiteSum -= lastChip.val;
-            
-            if (p.drawnChips.length > 0) {
-                p.currentSpace = p.drawnChips[p.drawnChips.length - 1].space;
-            } else {
-                p.currentSpace = p.droplet + p.ratTails;
-            }
-
-            if (lastChip.color === 'blue' && activeSets.blue === 2) p.blueSafetyTokens = 0;
-            
-            p.potionFull = false;
-            playSound('potion');
-            logEvent(`${p.name} drank Potion! Returned ${lastChip.name}.`);
-            renderAll();
-        }
-
-        function stopTurn(pIdx) {
-            const p = players[pIdx];
-            p.finished = true;
-            logEvent(`${p.name} stopped at Space ${p.currentSpace}.`);
-            initiateTurnEndPhase(pIdx);
-        }
-
-        function initiateTurnEndPhase(pIdx) {
-            const p = players[pIdx];
-            if (p.asideRedChips && p.asideRedChips.length > 0 && !p.isAI) {
-                renderRedResolutionModal(pIdx);
-            } else {
-                handleTurnEnd(pIdx);
-            }
-        }
-
-        function renderRedResolutionModal(pIdx) {
-            const p = players[pIdx];
-            const container = document.getElementById('red-res-chips');
-            container.innerHTML = p.asideRedChips.map((c, i) => `
-                <div class="flex justify-between items-center bg-slate-900 p-2 rounded-lg border border-red-500/30">
-                    <span class="font-bold text-red-400 text-sm">${c.name}</span>
-                    <div class="space-x-2 flex">
-                        <button onclick="resolveRedAction(${pIdx}, ${i}, 'place')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded shadow-md transition active:scale-95">Place in Pot</button>
-                        <button onclick="resolveRedAction(${pIdx}, ${i}, 'bag')" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold rounded shadow-md transition active:scale-95">To Bag</button>
-                    </div>
-                </div>
-            `).join('');
-
-            const footer = document.getElementById('red-res-footer');
-            footer.innerHTML = `<button onclick="finishRedResolution(${pIdx})" class="w-full py-3 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-sm rounded-xl transition-all active:scale-95">Done / Keep Remaining Aside</button>`;
-            document.getElementById('red-resolution-modal').classList.remove('hidden');
-        }
-
-        function resolveRedAction(pIdx, chipIdx, action) {
-            const p = players[pIdx];
-            
-            // Remove the chip from the set-aside zone
-            const chip = p.asideRedChips.splice(chipIdx, 1)[0];
-            
-            if (action === 'place') {
-                p.currentSpace = Math.min(33, p.currentSpace + chip.val);
-                p.drawnChips.push({ ...chip, space: p.currentSpace });
-                playSound('draw');
-            } else if (action === 'bag') {
-                // Do nothing! By splicing it out of asideRedChips, getUndrawnBag will see it as back in the bag.
-            }
-            renderAll();
-            
-            if (p.asideRedChips.length === 0) finishRedResolution(pIdx);
-            else renderRedResolutionModal(pIdx);
-        }
-
-        function finishRedResolution(pIdx) {
-            document.getElementById('red-resolution-modal').classList.add('hidden');
-            handleTurnEnd(pIdx);
-        }
-
-        function handleTurnEnd(pIdx) {
-            const p = players[pIdx];
-            
-            if (!p.exploded && activeSets.green === 3 && p.whiteSum === 7) {
-                if (!p.green3Triggered) {
-                    const greenSum = p.drawnChips.filter(c => c.color === 'green').reduce((sum, c) => sum + c.val, 0);
-                    if (greenSum > 0) {
-                        p.currentSpace = Math.min(33, p.currentSpace + greenSum);
-                        if (p.drawnChips.length > 0) p.drawnChips[p.drawnChips.length - 1].space = p.currentSpace;
-                        logEvent(`🕷️ ${p.name} stopped with exactly 7 white! Green Spider (Set 3) jumped their last chip ${greenSum} extra spaces!`);
-                        playSound('coin');
-                        renderAll();
-                        p.green3Triggered = true;
-                        if (!p.isAI) {
-                            showBonusModal(`🕷️ Green Spider Bonus!`, `${p.name} stopped with exactly 7 white! Their last chip jumped ${greenSum} extra spaces!`, () => {
-                                continueTurnEnd(pIdx);
-                            });
-                            return;
-                        }
-                    }
-                    p.green3Triggered = true;
-                }
-            }
-            continueTurnEnd(pIdx);
-        }
-
-        function continueTurnEnd(pIdx) {
-            let activeNonAI = players.filter(p => !p.isEliminated && !p.isAI);
-            if (gameMode === '2p' && activePlayerIndex === 0 && !players[1].finished) {
-                activePlayerIndex = 1;
-                showPrivacyInterceptor(1);
-            } else if (players.filter(p=>!p.isEliminated).every(pl => pl.finished || pl.isAI)) {
-                updateControlsState(); 
-                renderAll();
-                promptExplosionChoices();
-            }
-        }
-
-        function promptExplosionChoices() {
-            // AI auto chooses VP if exploded
-            players.forEach(p => {
-                if (p.isAI && p.exploded && !p.explosionChoice && !p.explodedProtected) {
-                    p.explosionChoice = 'vp';
-                }
-            });
-
-            const bustedPlayerIdx = players.findIndex(p => !p.isEliminated && p.exploded && !p.explosionChoice && !p.explodedProtected && !p.isAI);
-            if (bustedPlayerIdx !== -1) {
-                pendingExplosionPlayer = bustedPlayerIdx;
-                const p = players[bustedPlayerIdx];
-                const spaceData = TRACK[p.currentSpace] || TRACK[33];
-                
-                document.getElementById('explosion-vp-val').innerText = `+${spaceData.vp} VP`;
-                document.getElementById('explosion-coins-val').innerText = `+${spaceData.coins} Coins`;
-                document.getElementById('explosion-choice-modal').classList.remove('hidden');
-            } else {
-                startDicePhase();
-            }
-        }
-
-        function resolveExplosion(choiceStr) {
-            document.getElementById('explosion-choice-modal').classList.add('hidden');
-            if (pendingExplosionPlayer !== null) {
-                const p = players[pendingExplosionPlayer];
-                p.explosionChoice = choiceStr;
-                logEvent(`${p.name} chose to take ${choiceStr.toUpperCase()} as their penalty.`);
-                pendingExplosionPlayer = null;
-                promptExplosionChoices();
-            }
-        }
-
-        function startDicePhase() {
-            eligibleDiceRollers = [];
-            let activePlayers = players.filter(p => !p.isEliminated);
-            let maxSpace = -1;
-            activePlayers.forEach(p => {
-                if (!p.exploded && p.currentSpace > maxSpace) maxSpace = p.currentSpace;
-            });
-            if (maxSpace > -1) {
-                players.forEach((p, idx) => {
-                    if (!p.isEliminated && !p.exploded && p.currentSpace === maxSpace) eligibleDiceRollers.push(idx);
-                });
-            }
-            currentDiceRollerIndex = 0;
-            processNextDiceRoller();
-        }
-
-        function processNextDiceRoller() {
-            if (currentDiceRollerIndex < eligibleDiceRollers.length) {
-                const pIdx = eligibleDiceRollers[currentDiceRollerIndex];
-                const p = players[pIdx];
-                if (p.isAI) {
-                    // AI auto rolls die
-                    const finalFace = DICE_FACES[Math.floor(Math.random() * DICE_FACES.length)];
-                    if (finalFace.droplet) p.droplet += 1;
-                    if (finalFace.vp) p.vp += finalFace.vp;
-                    if (finalFace.ruby) p.rubies += finalFace.ruby;
-                    if (finalFace.pumpkin) p.bag.push({ color: 'orange', val: 1, name: 'Orange Pumpkin 1' });
-                    logEvent(`🎲 ${p.name} (AI) rolled Bonus Die: ${finalFace.text}`);
-                    currentDiceRollerIndex++;
-                    processNextDiceRoller();
-                } else {
-                    document.getElementById('dice-player-name').innerText = `${p.name} earned a bonus roll!`;
-                    document.getElementById('dice-face').innerText = '🎲';
-                    document.getElementById('dice-result-text').innerText = 'Ready to roll...';
-                    document.getElementById('dice-roll-btn').classList.remove('hidden');
-                    document.getElementById('dice-continue-btn').classList.add('hidden');
-                    document.getElementById('dice-modal').classList.remove('hidden');
-                }
-            } else {
-                document.getElementById('dice-modal').classList.add('hidden');
-                openEndRoundModal();
-            }
-        }
-
-        function rollBonusDie() {
-            document.getElementById('dice-roll-btn').classList.add('hidden');
-            const container = document.getElementById('dice-container');
-            const face = document.getElementById('dice-face');
-            const pIdx = eligibleDiceRollers[currentDiceRollerIndex];
-            const p = players[pIdx];
-            playSound('draw');
-            
-            let rolls = 0;
-            let interval = setInterval(() => {
-                const randomFace = DICE_FACES[Math.floor(Math.random() * DICE_FACES.length)];
-                face.innerText = randomFace.icon;
-                container.style.transform = `rotate(${Math.random() * 20 - 10}deg) scale(${0.9 + Math.random()*0.2})`;
-                rolls++;
-                
-                if (rolls > 15) {
-                    clearInterval(interval);
-                    container.style.transform = 'rotate(0deg) scale(1)';
-                    const finalFace = DICE_FACES[Math.floor(Math.random() * DICE_FACES.length)];
-                    face.innerText = finalFace.icon;
-                    document.getElementById('dice-result-text').innerText = finalFace.text;
-                    
-                    if (finalFace.droplet) {
-                        logEvent(`🎲 ${p.name} rolled the Bonus Die: +1 Droplet Space!`);
-                        playSound('coin');
-                        initiateDropletChoice(pIdx, 'dice');
-                    } else {
-                        if (finalFace.vp) p.vp += finalFace.vp;
-                        if (finalFace.ruby) p.rubies += finalFace.ruby;
-                        if (finalFace.pumpkin) p.bag.push({ color: 'orange', val: 1, name: 'Orange Pumpkin 1' });
-                        
-                        logEvent(`🎲 ${p.name} rolled Bonus Die: ${finalFace.text}!`);
-                        playSound('coin');
-                        renderAll();
-                        document.getElementById('dice-continue-btn').classList.remove('hidden');
-                    }
-                }
-            }, 60);
-        }
-
-        function continueDicePhase() {
-            currentDiceRollerIndex++;
-            processNextDiceRoller();
-        }
-
-        function initiateDropletChoice(pIdx, context) {
-            const p = players[pIdx];
-            if (p.isAI) {
-                if (p.testTubeLevel < 12 && Math.random() > 0.5) {
-                    p.testTubeLevel++; applyVialReward(p.testTubeLevel, true);
-                } else {
-                    p.droplet++;
-                }
-                if (context === 'dice') continueDicePhase();
-                return;
-            }
-
-            pendingDropletPlayer = pIdx;
-            pendingDropletContext = context;
-
-            const vialBtn = document.getElementById('droplet-vial-btn');
-            const vialText = document.getElementById('droplet-vial-text');
-            const vialDesc = document.getElementById('droplet-vial-desc');
-
-            if (p.testTubeLevel >= 12) {
-                vialBtn.disabled = true;
-                vialText.innerText = "Test Tube Maxed Out";
-                vialDesc.innerText = "Level 12 reached";
-            } else {
-                vialBtn.disabled = false;
-                const nextLevel = p.testTubeLevel + 1;
-                vialText.innerText = `Advance Test Tube to Level ${nextLevel}`;
-                vialDesc.innerText = `Reward: ${VIAL_REWARDS[nextLevel - 1].desc}`;
-            }
-
-            document.getElementById('droplet-choice-modal').classList.remove('hidden');
-        }
-
-        function chooseDropletPath(path) {
-            document.getElementById('droplet-choice-modal').classList.add('hidden');
-            const p = players[pendingDropletPlayer];
-
-            if (path === 'pot') {
-                p.droplet += 1;
-                logEvent(`💧 ${p.name} chose to advance their Pot Droplet to Space ${p.droplet}.`);
-                finishDropletChoice();
-            } else if (path === 'vial') {
-                p.testTubeLevel += 1;
-                applyVialReward(p.testTubeLevel, p.isAI);
-            }
-        }
-
-        function applyVialReward(lvl, isAI) {
-            const p = players[pendingDropletPlayer || activePlayerIndex];
-            let needsChoice = false;
-
-            if (lvl === 1 || lvl === 4 || lvl === 7 || lvl === 10) { p.rubies += 1; }
-            else if (lvl === 2) { p.vp += 1; }
-            else if (lvl === 3) { p.bag.push({color: 'blue', val: 1, name: 'Crow Skull 1'}); }
-            else if (lvl === 5) { p.bag.push({color: 'black', val: 1, name: 'Black Moth 1'}); }
-            else if (lvl === 6) { p.vp += 2; }
-            else if (lvl === 8) {
-                if (isAI) p.bag.push({color: 'red', val: 2, name: 'Red Toadstool 2'});
-                else { needsChoice = true; showVialChoiceModal('red2_green2'); }
-            }
-            else if (lvl === 9) { p.vp += 3; }
-            else if (lvl === 11) {
-                if (isAI) p.bag.push({color: 'yellow', val: 4, name: 'Yellow Mandrake 4'});
-                else { needsChoice = true; showVialChoiceModal('yellow4_purple2'); }
-            }
-            else if (lvl === 12) { p.vp += 4; }
-
-            if (!needsChoice && !isAI) finishDropletChoice();
-        }
-
-        function showVialChoiceModal(choiceType) {
-            const container = document.getElementById('vial-chip-options');
-            if (choiceType === 'red2_green2') {
-                container.innerHTML = `
-                    <button onclick="resolveVialChipChoice('red2')" class="p-3 bg-red-900 border border-red-500 rounded-xl text-red-300 font-bold text-sm hover:bg-red-800 transition">Red Toadstool 2</button>
-                    <button onclick="resolveVialChipChoice('green2')" class="p-3 bg-green-900 border border-green-500 rounded-xl text-green-300 font-bold text-sm hover:bg-green-800 transition">Green Spider 2</button>
-                `;
-            } else if (choiceType === 'yellow4_purple2') {
-                container.innerHTML = `
-                    <button onclick="resolveVialChipChoice('yellow4')" class="p-3 bg-yellow-900 border border-yellow-500 rounded-xl text-yellow-300 font-bold text-sm hover:bg-yellow-800 transition">Yellow Mandrake 4</button>
-                    <button onclick="resolveVialChipChoice('purple2')" class="p-3 bg-purple-900 border border-purple-500 rounded-xl text-purple-300 font-bold text-sm hover:bg-purple-800 transition">Purple Ghost 2</button>
-                `;
-            }
-            document.getElementById('vial-chip-choice-modal').classList.remove('hidden');
-        }
-
-        function resolveVialChipChoice(choice) {
-            document.getElementById('vial-chip-choice-modal').classList.add('hidden');
-            const p = players[pendingDropletPlayer];
-            
-            if (choice === 'red2') p.bag.push({color: 'red', val: 2, name: 'Red Toadstool 2'});
-            else if (choice === 'green2') p.bag.push({color: 'green', val: 2, name: 'Green Spider 2'});
-            else if (choice === 'yellow4') p.bag.push({color: 'yellow', val: 4, name: 'Yellow Mandrake 4'});
-            else if (choice === 'purple2') p.bag.push({color: 'purple', val: 2, name: 'Purple Ghost 2'});
-
-            finishDropletChoice();
-        }
-
-        function finishDropletChoice() {
-            renderAll();
-            if (pendingDropletContext === 'shop') renderShopModalUI();
-            else if (pendingDropletContext === 'dice') document.getElementById('dice-continue-btn').classList.remove('hidden');
-            pendingDropletPlayer = null;
-            pendingDropletContext = null;
-        }
-
-        function getUndrawnBag(p) {
-            let tempBag = [...p.bag];
-            
-            p.drawnChips.forEach(drawn => {
-                const idx = tempBag.findIndex(c => c.color === drawn.color && c.val === drawn.val);
-                if (idx !== -1) tempBag.splice(idx, 1);
-            });
-            
-            if (p.asideRedChips) {
-                p.asideRedChips.forEach(aside => {
-                    const idx = tempBag.findIndex(c => c.color === aside.color && c.val === aside.val);
-                    if (idx !== -1) tempBag.splice(idx, 1);
-                });
-            }
-            
-            return tempBag;
-        }
-
-        function updateBustMeter(pIdx) {
-            const p = players[pIdx];
-            const yellowCount = p.drawnChips.filter(c => c.color === 'yellow').length;
-            let maxWhite = 7;
-            if (activeSets.yellow === 3) {
-                if (yellowCount >= 3) maxWhite = 9;
-                else if (yellowCount >= 1) maxWhite = 8;
-            }
-            
-            let safeRemaining = maxWhite - p.whiteSum;
-            let available = getUndrawnBag(p);
-            let explodeCount = available.filter(c => c.color === 'white' && c.val > safeRemaining).length;
-            
-            let pct = available.length === 0 ? 0 : Math.round((explodeCount / available.length) * 100);
-            if (p.exploded) pct = 100;
-            else if (p.finished) pct = 0;
-            
-            const textEl = document.getElementById(`p${pIdx}-bust-text`);
-            const barEl = document.getElementById(`p${pIdx}-bust-bar`);
-            const shieldEl = document.getElementById(`p${pIdx}-bust-shield`);
-            
-            if (textEl && barEl) {
-                textEl.innerText = `${pct}%`;
-                barEl.style.width = `${pct}%`;
-                let barColor = pct < 25 ? 'bg-emerald-500' : pct < 50 ? 'bg-amber-500' : 'bg-red-500';
-                let textColor = pct < 25 ? 'text-emerald-400' : pct < 50 ? 'text-amber-400' : 'text-red-400';
-                
-                if (p.blueSafetyTokens > 0 && activeSets.blue === 2) {
-                    shieldEl.innerHTML = `🛡️ Safe (${p.blueSafetyTokens})`;
-                    shieldEl.className = "text-sky-400 ml-1";
-                } else {
-                    shieldEl.innerHTML = '';
-                }
-                barEl.className = `${barColor} h-full transition-all duration-300`;
-                textEl.className = `${textColor}`;
-            }
-        }
-
-        function updateControlsState() {
-            players.forEach((p, idx) => {
-                const controlsEl = document.getElementById(`p${idx}-controls`);
-                if (controlsEl) {
-                    const isActive = activePlayerIndex === idx && !p.finished && !p.isEliminated;
-                    controlsEl.className = isActive ? "space-y-2" : "space-y-2 opacity-50 pointer-events-none";
-                }
-            });
-        }
-
-        function getTrackCoords() {
-            const center = 200; let coords = [];
-            for (let i = 0; i <= 33; i++) {
-                const angle = 0.35 * i; const radius = 25 + (i * 4.5);
-                coords.push({ x: center + radius * Math.cos(angle), y: center + radius * Math.sin(angle) });
-            }
-            return coords;
-        }
-
-        function setupBoardInspector(pIdx) {
-            const canvas = document.getElementById(`p${pIdx}-canvas`);
-            const tooltip = document.getElementById(`p${pIdx}-tooltip`);
-            if (!canvas || !tooltip) return;
-            const coords = getTrackCoords();
-
-            canvas.addEventListener('mousemove', (e) => {
-                const rect = canvas.getBoundingClientRect();
-                const scaleX = canvas.width / rect.width;
-                const scaleY = canvas.height / rect.height;
-                const mouseX = (e.clientX - rect.left) * scaleX;
-                const mouseY = (e.clientY - rect.top) * scaleY;
-
-                let hoveredSpace = -1;
-                coords.forEach((pt, i) => {
-                    const dist = Math.hypot(pt.x - mouseX, pt.y - mouseY);
-                    if (dist < 16) hoveredSpace = i;
-                });
-
-                if (hoveredSpace !== -1 && TRACK[hoveredSpace]) {
-                    const data = TRACK[hoveredSpace];
-                    tooltip.innerHTML = `<strong>Space ${hoveredSpace}</strong>: ${data.coins} Coins, ${data.vp} VP ${data.ruby ? '| 💎 Ruby' : ''}`;
-                    tooltip.classList.remove('hidden');
-                } else {
-                    tooltip.classList.add('hidden');
-                }
-            });
-
-            canvas.addEventListener('mouseleave', () => tooltip.classList.add('hidden'));
-        }
-
-        function animate() {
-            renderAll();
-            for (let i = particles.length - 1; i >= 0; i--) {
-                let p = particles[i];
-                p.x += p.vx; p.y += p.vy; p.life -= 0.03;
-                if (p.life <= 0) particles.splice(i, 1);
-            }
-            requestAnimationFrame(animate);
-        }
-
-        function renderAll() {
-            players.forEach((_, idx) => {
-                renderPlayerBoard(idx);
-                updateBustMeter(idx);
-            });
-        }
-
-        function renderPlayerBoard(pIdx) {
-            const p = players[pIdx];
-            const canvas = document.getElementById(`p${pIdx}-canvas`);
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            canvas.width = 400; canvas.height = 400;
-            ctx.clearRect(0, 0, 400, 400);
-
-            const coords = getTrackCoords();
-            ctx.beginPath(); ctx.strokeStyle = '#334155'; ctx.lineWidth = 18;
-            coords.forEach((pt, i) => i===0 ? ctx.moveTo(pt.x,pt.y) : ctx.lineTo(pt.x,pt.y));
-            ctx.stroke();
-
-            coords.forEach((pt, i) => {
-                ctx.beginPath(); ctx.arc(pt.x, pt.y, 8, 0, Math.PI * 2);
-                ctx.fillStyle = i <= p.currentSpace ? '#1e293b' : '#0f172a';
-                ctx.fill(); ctx.strokeStyle = '#475569'; ctx.lineWidth = 1; ctx.stroke();
-                if (TRACK[i].ruby) {
-                    ctx.beginPath(); ctx.arc(pt.x, pt.y, 4, 0, Math.PI*2);
-                    ctx.fillStyle = '#ef4444'; ctx.fill();
-                }
-            });
-
-            if (coords[p.droplet]) {
-                ctx.beginPath(); ctx.arc(coords[p.droplet].x, coords[p.droplet].y, 10, 0, Math.PI*2);
-                ctx.fillStyle = '#10b981'; ctx.fill();
-            }
-
-            if (p.ratTails > 0) {
-                const ratPos = p.droplet + p.ratTails;
-                if (coords[ratPos]) {
-                    ctx.beginPath(); ctx.arc(coords[ratPos].x, coords[ratPos].y, 9, 0, Math.PI*2);
-                    ctx.fillStyle = '#64748b'; ctx.fill();
-                    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1; ctx.stroke();
-                }
-            }
-
-            p.drawnChips.forEach(chip => {
-                const spaceIdx = chip.space;
-                if (coords[spaceIdx]) {
-                    ctx.beginPath(); ctx.arc(coords[spaceIdx].x, coords[spaceIdx].y, 11, 0, Math.PI*2);
-                    ctx.fillStyle = getChipHex(chip.color); ctx.fill();
-                    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
-                    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                    ctx.fillText(chip.val, coords[spaceIdx].x, coords[spaceIdx].y);
-                }
-            });
-
-            particles.forEach(pt => {
-                ctx.beginPath(); ctx.arc(pt.x, pt.y, 3, 0, Math.PI*2);
-                ctx.fillStyle = pt.color; ctx.globalAlpha = pt.life; ctx.fill(); ctx.globalAlpha = 1.0;
-            });
-            
-            const yellowCount = p.drawnChips.filter(c => c.color === 'yellow').length;
-            let maxWhite = 7;
-            if (activeSets.yellow === 3) {
-                if (yellowCount >= 3) maxWhite = 9;
-                else if (yellowCount >= 1) maxWhite = 8;
-            }
-
-            document.getElementById(`p${pIdx}-white-sum`).innerText = `${p.whiteSum} / ${maxWhite}`;
-            document.getElementById(`p${pIdx}-position`).innerText = `Space ${p.currentSpace}`;
-            document.getElementById(`p${pIdx}-potion-status`).innerText = p.potionFull ? 'Ready' : 'Empty';
-            document.getElementById(`p${pIdx}-coins-val`).innerText = (TRACK[p.currentSpace] || TRACK[33]).coins;
-            document.getElementById(`p${pIdx}-vp-val`).innerText = p.vp + (TRACK[p.currentSpace] || TRACK[33]).vp;
-            document.getElementById(`p${pIdx}-rubies-val`).innerText = p.rubies;
-
-            const vialHtml = VIAL_REWARDS.map((r, i) => {
-                let isActive = p.testTubeLevel > i;
-                let isNext = p.testTubeLevel === i;
-                let bgClass = isActive ? 'bg-fuchsia-600 border-fuchsia-400 text-white shadow-[0_0_8px_rgba(192,38,211,0.6)]' : (isNext ? 'bg-slate-700 border-fuchsia-500/50 text-fuchsia-300' : 'bg-slate-800 border-slate-600 text-slate-500');
-                return `<div class="shrink-0 flex flex-col items-center justify-center w-9 h-11 rounded-t-sm rounded-b-xl border border-b-4 ${bgClass} text-xs font-bold transition-all" title="Level ${i+1}: ${r.desc}">
-                    ${r.icon}
-                </div>`;
-            }).join('');
-            document.getElementById(`p${pIdx}-vial-track`).innerHTML = vialHtml;
-            document.getElementById(`p${pIdx}-vial-level`).innerText = `Level ${p.testTubeLevel} / 12`;
-
-            const placedContainer = document.getElementById(`p${pIdx}-placed-chips`);
-            document.getElementById(`p${pIdx}-placed-count`).innerText = `${p.drawnChips.length} chips`;
-            placedContainer.innerHTML = p.drawnChips.length === 0 
-                ? `<span class="text-slate-500 text-[11px] italic">No chips drawn yet.</span>`
-                : p.drawnChips.map(c => `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border border-slate-600 shadow-sm" style="background-color:${getChipHex(c.color)}; color: ${c.color === 'white' ? '#0f172a' : '#ffffff'}">${c.name}</span>`).join('');
-        }
-
-        function getChipHex(color) {
-            const hexes = { white: '#e2e8f0', orange: '#f97316', green: '#22c55e', red: '#ef4444', blue: '#06b6d4', yellow: '#eab308', purple: '#a855f7', black: '#334155' };
-            return hexes[color] || '#94a3b8';
-        }
-
-        function openEndRoundModal() {
-            players.forEach(p => {
-                if (p.isEliminated) return;
-                const spaceData = TRACK[p.currentSpace] || TRACK[33];
-                if (p.exploded) {
-                    if (p.explodedProtected || p.explosionChoice === 'vp') p.vp += spaceData.vp;
-                } else {
-                    p.vp += spaceData.vp;
-                }
-                
-                if (spaceData.ruby) p.rubies += 1;
-
-                if (p.isAI) runAIShop(p);
-            });
-
-            currentShopperIndex = players.findIndex(p => !p.isEliminated && !p.isAI);
-            if (currentShopperIndex === -1) {
-                // All AI game or all human finished
-                advanceShop();
-                return;
-            }
-
-            currentTurnPurchases = [];
-            const p = players[currentShopperIndex];
-            const spaceData = TRACK[p.currentSpace] || TRACK[33];
-            currentTurnCoins = (p.exploded && !p.explodedProtected && p.explosionChoice === 'vp') ? 0 : spaceData.coins;
-
-            renderShopModalUI();
-            document.getElementById('end-round-modal').classList.remove('hidden');
-        }
-
-        function runAIShop(p) {
-            const spaceData = TRACK[p.currentSpace] || TRACK[33];
-            let coins = (p.exploded && !p.explodedProtected && p.explosionChoice === 'vp') ? 0 : spaceData.coins;
-            
-            // AI buys highest cost chip available
-            let catalog = [
-                { color: 'yellow', val: 2, name: 'Mandrake 2', cost: 12 },
-                { color: 'blue', val: 2, name: 'Crow Skull 2', cost: 10 },
-                { color: 'red', val: 2, name: 'Red Toadstool 2', cost: 10 },
-                { color: 'green', val: 2, name: 'Green Spider 2', cost: 8 },
-                { color: 'yellow', val: 1, name: 'Mandrake 1', cost: 8 },
-                { color: 'orange', val: 2, name: 'Orange Pumpkin 2', cost: 6 },
-                { color: 'orange', val: 1, name: 'Orange Pumpkin 1', cost: 3 }
-            ];
-
-            let boughtColors = [];
-            for(let item of catalog) {
-                if (coins >= item.cost && boughtColors.length < 2 && !boughtColors.includes(item.color)) {
-                    p.bag.push({ color: item.color, val: item.val, name: item.name });
-                    coins -= item.cost;
-                    boughtColors.push(item.color);
-                    p.stats.chipsBought++;
-                }
-            }
-
-            // AI spends rubies on droplet or potion
-            if (p.rubies >= 2) {
-                p.rubies -= 2; p.droplet++; p.stats.rubiesSpent += 2;
-            } else if (!p.potionFull && p.rubies >= 2) {
-                p.rubies -= 2; p.potionFull = true; p.stats.rubiesSpent += 2;
-            }
-        }
-
-        function renderShopModalUI() {
-            const p = players[currentShopperIndex];
-            document.getElementById('round-rewards-summary').innerHTML = players.map((pl, idx) => {
-                if (pl.isEliminated) return '';
-                const pSpaceData = TRACK[pl.currentSpace] || TRACK[33];
-                let summaryText = `Earned ${pSpaceData.coins} Coins & +${pSpaceData.vp} VP`;
-                if (pl.exploded) {
-                    summaryText = pl.explosionChoice === 'vp' ? `💥 Took +${pSpaceData.vp} VP (Forfeited Coins)` : `💥 Took ${pSpaceData.coins} Coins (Forfeited VP)`;
-                }
-                return `
-                    <div class="p-2.5 bg-slate-800 rounded-lg border ${idx === currentShopperIndex ? 'border-amber-500 shadow-md' : 'border-slate-700'} space-y-1">
-                        <div class="font-bold ${idx === currentShopperIndex ? 'text-amber-400' : 'text-slate-400'}">${pl.name} ${pl.isAI ? '🤖' : ''}</div>
-                        <div class="text-[11px] text-slate-300">${summaryText} (Total VP: ${pl.vp})</div>
-                    </div>
-                `;
-            }).join('');
-
-            document.getElementById('end-round-subtitle').innerText = `${p.name}'s Market & Ruby Phase`;
-            document.getElementById('market-coins-left').innerText = `Coins: ${currentTurnCoins}`;
-            document.getElementById('market-rubies-left').innerText = `Rubies: ${p.rubies}`;
-
-            const greenContainer = document.getElementById('green-spider-rewards-container');
-            const shopUI = document.getElementById('shop-ui-elements');
-            const nextBtn = document.getElementById('shop-next-btn');
-
-            greenContainer.classList.add('hidden');
-            shopUI.classList.remove('hidden');
-            nextBtn.classList.remove('hidden');
-
-            const flaskCost = (activeFortuneCard && activeFortuneCard.id === 'flask') ? 1 : 2;
-            
-            document.getElementById('ruby-purchases-container').innerHTML = `
-                <button id="ruby-droplet-btn" onclick="buyDroplet()" class="p-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed border border-slate-600 rounded-lg text-left text-xs space-y-0.5 transition-all active:scale-95" ${p.rubies < 2 ? 'disabled' : ''}>
-                    <div class="font-bold text-emerald-400">+1 Droplet Advance (2 Rubies)</div>
-                    <div class="text-slate-400 text-[10px]">Spiral Track or Test Tube</div>
-                </button>
-                <button id="ruby-potion-btn" onclick="buyPotionRefill()" class="p-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed border border-slate-600 rounded-lg text-left text-xs space-y-0.5 transition-all active:scale-95" ${p.rubies < flaskCost || p.potionFull ? 'disabled' : ''}>
-                    <div class="font-bold text-cyan-400">Refill Potion Flask (${flaskCost} Rubies)</div>
-                    <div class="text-slate-400 text-[10px]">Recharges empty potion</div>
-                </button>
-            `;
-
-            renderMarketCatalog();
-        }
-
-        function advanceShop() {
-            let nextHumanIdx = players.findIndex((p, idx) => idx > currentShopperIndex && !p.isEliminated && !p.isAI);
-            if (nextHumanIdx !== -1) {
-                currentShopperIndex = nextHumanIdx;
-                currentTurnPurchases = [];
-                const p = players[currentShopperIndex];
-                const spaceData = TRACK[p.currentSpace] || TRACK[33];
-                currentTurnCoins = (p.exploded && !p.explodedProtected && p.explosionChoice === 'vp') ? 0 : spaceData.coins;
-                renderShopModalUI();
-            } else {
-                startNextRound();
-            }
-        }
-
-        function renderMarketCatalog() {
-            let discount = (activeFortuneCard && activeFortuneCard.id === 'market') ? 1 : 0;
-            let catalog = [
-                { color: 'orange', val: 1, name: 'Orange Pumpkin 1', cost: Math.max(1, 3 - discount) },
-                { color: 'orange', val: 2, name: 'Orange Pumpkin 2', cost: Math.max(1, 6 - discount) },
-                { color: 'orange', val: 4, name: 'Orange Pumpkin 4', cost: Math.max(1, 12 - discount) },
-                { color: 'green', val: 1, name: 'Green Garden Spider 1', cost: Math.max(1, 4 - discount) },
-                { color: 'green', val: 2, name: 'Green Garden Spider 2', cost: Math.max(1, 8 - discount) },
-                { color: 'blue', val: 1, name: 'Crow Skull 1', cost: Math.max(1, 5 - discount) },
-                { color: 'blue', val: 2, name: 'Crow Skull 2', cost: Math.max(1, 10 - discount) },
-                { color: 'red', val: 1, name: 'Red Toadstool 1', cost: Math.max(1, 6 - discount) },
-                { color: 'red', val: 2, name: 'Red Toadstool 2', cost: Math.max(1, 10 - discount) },
-                { color: 'yellow', val: 1, name: 'Mandrake 1', cost: Math.max(1, 8 - discount) },
-                { color: 'yellow', val: 2, name: 'Mandrake 2', cost: Math.max(1, 12 - discount) }
-            ];
-
-            document.getElementById('market-catalog').innerHTML = catalog.map(item => {
-                const canAfford = currentTurnCoins >= item.cost;
-                const alreadyBoughtColor = currentTurnPurchases.includes(item.color);
-                const maxPurchasesReached = currentTurnPurchases.length >= 2;
-                const isDisabled = !canAfford || alreadyBoughtColor || maxPurchasesReached;
-
-                return `
-                <div class="p-2 bg-slate-900 border border-slate-700 rounded-lg flex justify-between items-center ${isDisabled ? 'opacity-50' : ''}">
-                    <div>
-                        <div class="font-bold text-xs text-slate-200">${item.name}</div>
-                        <div class="text-[10px] text-amber-400">Cost: ${item.cost} Coins</div>
-                    </div>
-                    <button onclick="buyChip('${item.color}', ${item.val}, ${item.cost})" ${isDisabled ? 'disabled' : ''} class="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 disabled:bg-slate-700 disabled:text-slate-500 text-slate-950 font-bold text-xs rounded transition-all active:scale-95">
-                        Buy
-                    </button>
-                </div>
-                `;
-            }).join('');
-        }
-
-        function buyChip(color, val, cost) {
-            if (currentTurnCoins >= cost && currentTurnPurchases.length < 2 && !currentTurnPurchases.includes(color)) {
-                playSound('coin');
-                const p = players[currentShopperIndex];
-                p.bag.push({ color, val, name: `${color.toUpperCase()} ${val}` });
-                currentTurnCoins -= cost;
-                currentTurnPurchases.push(color);
-                p.stats.chipsBought++;
-                logEvent(`${p.name} bought ${color.toUpperCase()} ${val} for ${cost} coins!`);
-                renderShopModalUI();
-            }
-        }
-
-        function buyDroplet() {
-            const p = players[currentShopperIndex];
-            if (p.rubies >= 2) {
-                p.rubies -= 2;
-                p.stats.rubiesSpent += 2;
-                playSound('coin');
-                initiateDropletChoice(currentShopperIndex, 'shop');
-            }
-        }
-
-        function buyPotionRefill() {
-            const p = players[currentShopperIndex];
-            const flaskCost = (activeFortuneCard && activeFortuneCard.id === 'flask') ? 1 : 2;
-            if (p.rubies >= flaskCost && !p.potionFull) {
-                p.rubies -= flaskCost; p.potionFull = true; p.stats.rubiesSpent += flaskCost;
-                playSound('potion');
-                logEvent(`${p.name} spent ${flaskCost} Rubies -> Potion Refilled!`);
-                renderShopModalUI(); renderAll();
-            }
-        }
-
-        function startNextRound() {
-            document.getElementById('end-round-modal').classList.add('hidden');
-
-            if (currentRound >= 9) {
-                if (gameMode === 'survival') {
-                    handleSurvivalElimination();
-                    return;
-                } else {
-                    triggerGameOver();
-                    return;
-                }
-            }
-            currentRound++;
-            document.getElementById('round-indicator').innerText = `Round ${currentRound} / 9`;
-            initRoundState(); renderAll();
-        }
-
-        function handleSurvivalElimination() {
-            let activePlayers = players.filter(p => !p.isEliminated);
-            if (activePlayers.length <= 1) {
-                triggerGameOver();
-                return;
-            }
-
-            // Find lowest scoring player
-            activePlayers.sort((a, b) => a.vp - b.vp);
-            let eliminatedPlayer = activePlayers[0];
-            eliminatedPlayer.isEliminated = true;
-
-            document.getElementById('eliminated-name').innerText = eliminatedPlayer.name + (eliminatedPlayer.isAI ? ' 🤖' : '');
-            document.getElementById('eliminated-vp').innerText = `Final Score: ${eliminatedPlayer.vp} VP`;
-            document.getElementById('survival-elimination-modal').classList.remove('hidden');
-        }
-
-        function continueSurvivalStage() {
-            document.getElementById('survival-elimination-modal').classList.add('hidden');
-            let remainingActive = players.filter(p => !p.isEliminated);
-            if (remainingActive.length <= 1) {
-                triggerGameOver();
-            } else {
-                survivalStage++;
-                currentRound = 1;
-                document.getElementById('round-indicator').innerText = `Round 1 / 9`;
-                document.getElementById('survival-stage-badge').innerText = `Stage ${survivalStage} (Guillotine)`;
-                buildPlayerBoardsDom();
-                initRoundState();
-                renderAll();
-            }
-        }
-
-        function triggerGameOver() {
-            players.forEach(p => {
-                if(!p.isEliminated) {
-                    const rubyVP = Math.floor(p.rubies / 2);
-                    if (rubyVP > 0) p.vp += rubyVP;
-                }
-            });
-
-            // Find overall winner
-            let sorted = [...players].sort((a, b) => b.vp - a.vp);
-            let champion = sorted[0];
-
-            document.getElementById('champion-name').innerText = champion.name + (champion.isAI ? ' 🤖' : '');
-            document.getElementById('champion-vp').innerText = `Final Tournament Victory Points: ${champion.vp} VP`;
-
-            // Build Dashboard Table
-            const tbody = document.getElementById('dashboard-stats-tbody');
-            tbody.innerHTML = sorted.map(p => {
-                let actualBusts = p.stats.bustCount;
-                let expBusts = p.stats.expectedBustAccumulator;
-                let luckDiff = expBusts - actualBusts; // Positive = Lucky, Negative = Unlucky
-                let luckLabel = luckDiff > 1.0 ? "🍀 Blessed" : luckDiff < -1.0 ? "💀 Cursed" : "⚖️ Neutral";
-                let bustRate = p.stats.totalDraws > 0 ? Math.round((actualBusts / p.stats.totalDraws) * 100) : 0;
-
-                return `
-                    <tr class="${p.isEliminated ? 'opacity-50' : ''}">
-                        <td class="p-2 font-bold ${p.name === champion.name ? 'text-amber-400' : 'text-slate-200'}">${p.name} ${p.isAI ? '🤖' : ''} ${p.isEliminated ? '🪓' : ''}</td>
-                        <td class="p-2 text-center font-extrabold text-sky-400">${p.vp} VP</td>
-                        <td class="p-2 text-center text-slate-300">${bustRate}% (${actualBusts})</td>
-                        <td class="p-2 text-center font-bold">${luckLabel}</td>
-                        <td class="p-2 text-center text-emerald-400">${p.stats.chipsBought}</td>
-                        <td class="p-2 text-center text-rose-400">${p.stats.rubiesSpent}</td>
-                    </tr>
-                `;
-            }).join('');
-
-            document.getElementById('game-over-modal').classList.remove('hidden');
-        }
-
-        function openBagModal(pIdx) {
-            const p = players[pIdx];
-            const remaining = getUndrawnBag(p);
-            document.getElementById('bag-modal-title').innerText = `${p.name}'s Bag (${remaining.length} remaining)`;
-            document.getElementById('bag-modal-content').innerHTML = `
-                <div class="grid grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1">
-                    ${remaining.map(c => `<div class="p-2 bg-slate-900 rounded-lg border border-slate-700 flex items-center space-x-2">
-                            <div class="w-3 h-3 rounded-full" style="background-color:${getChipHex(c.color)}"></div>
-                            <span class="font-bold text-xs text-slate-200">${c.name}</span>
-                        </div>`).join('')}
-                </div>`;
-            document.getElementById('bag-modal').classList.remove('hidden');
-        }
-
-        function closeBagModal() { document.getElementById('bag-modal').classList.add('hidden'); }
-        
-        function toggleAlmanacModal() {
-            const almanacHtml = `
-                <div class="p-2 bg-slate-900 rounded-lg border border-slate-700"><span class="font-bold text-orange-400">Orange Pumpkin:</span> <span class="text-slate-300">${SET_ALMANAC[1].orange}</span></div>
-                <div class="p-2 bg-slate-900 rounded-lg border border-slate-700"><span class="font-bold text-red-400">Red Toadstool (Set ${activeSets.red}):</span> <span class="text-slate-300">${SET_ALMANAC[activeSets.red].red}</span></div>
-                <div class="p-2 bg-slate-900 rounded-lg border border-slate-700"><span class="font-bold text-blue-400">Blue Crow Skull (Set ${activeSets.blue}):</span> <span class="text-slate-300">${SET_ALMANAC[activeSets.blue].blue}</span></div>
-                <div class="p-2 bg-slate-900 rounded-lg border border-slate-700"><span class="font-bold text-green-400">Green Spider (Set ${activeSets.green}):</span> <span class="text-slate-300">${SET_ALMANAC[activeSets.green].green}</span></div>
-                <div class="p-2 bg-slate-900 rounded-lg border border-slate-700"><span class="font-bold text-yellow-400">Yellow Mandrake (Set ${activeSets.yellow}):</span> <span class="text-slate-300">${SET_ALMANAC[activeSets.yellow].yellow}</span></div>
-                <div class="p-2 bg-slate-900 rounded-lg border border-slate-700"><span class="font-bold text-purple-400">Purple Ghost (Set ${activeSets.purple}):</span> <span class="text-slate-300">${SET_ALMANAC[activeSets.purple].purple}</span></div>
-            `;
-            document.getElementById('almanac-content').innerHTML = almanacHtml;
-            document.getElementById('almanac-modal').classList.toggle('hidden');
-        }
-
-        function logEvent(msg) {
-            const log = document.getElementById('game-log');
-            const entry = document.createElement('div'); entry.innerText = `> ${msg}`; log.prepend(entry);
-        }
-    </script>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quacks of Quedlinburg (Prototype v3)</title>
+<style>
+:root{--bg:#f6efe0;--card:#fffaf0;--ink:#2b2118;--mut:#7a6a58;--acc:#7b3fa0;--bad:#c0392b;--ok:#2e8b57;--line:#d9c9ae;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1812;--card:#2a231a;--ink:#f1e6d2;--mut:#a8977f;--line:#4a3f30}}
+:root[data-theme="dark"]{--bg:#1d1812;--card:#2a231a;--ink:#f1e6d2;--mut:#a8977f;--line:#4a3f30}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+#app{max-width:560px;margin:0 auto;padding:12px}
+h1{font-size:21px;margin:4px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+button,select{font:inherit;border:0;border-radius:10px;padding:9px 12px;background:var(--acc);color:#fff;cursor:pointer;margin:3px 3px 3px 0}
+select{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.go{background:var(--ok)}button.stop{background:var(--bad)}
+button:disabled{opacity:.4}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;flex:none;border-radius:50%;border:2px solid rgba(0,0,0,.35);color:#222;font-weight:700;font-size:14px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+.chip.k{color:#fff}
+.pot{display:flex;flex-wrap:wrap;gap:5px;min-height:38px}
+.track{display:grid;grid-template-columns:repeat(18,1fr);gap:2px}
+.cell{font-size:8px;text-align:center;border:1px solid var(--line);border-radius:3px;padding:3px 0;color:var(--mut);min-height:22px}
+.cell.rb{color:var(--bad);font-weight:700}
+.cell.sc{outline:2px solid var(--acc)}.cell.dr{border-bottom:3px solid var(--ok)}
+.bar{height:18px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar>div{height:100%;transition:width .3s,background .3s}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:3px 4px;border-bottom:1px solid var(--line)}
+.mut{color:var(--mut);font-size:13px}.big{font-size:20px;font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.modal .card{max-width:420px;width:100%;max-height:80%;overflow:auto}
+.dead{opacity:.5;text-decoration:line-through}
+.tile{flex:1;min-width:64px;text-align:center;border:1px solid var(--line);border-radius:12px;padding:6px;animation:pop .5s both}@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.tile.s{animation:none;padding:4px}
+.scene{position:relative;height:130px;width:300px;max-width:100%;margin:10px auto;overflow:hidden;padding:0}
+.bagE{position:absolute;left:10px;bottom:6px;width:90px;transform-origin:50% 90%}.cauld{position:absolute;right:10px;bottom:4px;width:150px}
+.fly{position:absolute;left:38px;top:40px;z-index:2;animation:fly .7s ease-in-out forwards}
+@keyframes fly{0%{transform:translate(0,20px) scale(.5);opacity:0}20%{opacity:1}55%{transform:translate(80px,-34px) scale(1.15) rotate(180deg)}100%{transform:translate(165px,20px) scale(.7) rotate(360deg);opacity:0}}
+.shake{animation:shake .5s}@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-8deg) translateY(-3px)}40%{transform:rotate(7deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(3deg)}}
+.hot{animation:hot .3s infinite alternate}@keyframes hot{to{transform:translateY(-2px) rotate(1.5deg)}}
+.bub{transform-box:fill-box;animation:bub 2s infinite}@keyframes bub{0%{transform:translateY(0);opacity:.7}100%{transform:translateY(-12px);opacity:0}}
+.boomS{animation:bshake .5s}@keyframes bshake{0%,100%{transform:translate(0)}25%{transform:translate(-6px,3px)}50%{transform:translate(6px,-3px)}75%{transform:translate(-4px,2px)}}
+.burst{position:absolute;right:55px;top:6px;font-size:60px;animation:burst .9s forwards;z-index:3}@keyframes burst{0%{transform:scale(.2);opacity:0}40%{transform:scale(1.4);opacity:1}100%{transform:scale(2.2) translateY(-20px);opacity:0}}
+.pop{animation:popin .5s .6s both}@keyframes popin{from{transform:scale(0)}60%{transform:scale(1.35)}to{transform:scale(1)}}
+.die{display:inline-block;font-size:40px;width:80px;height:80px;line-height:80px;border-radius:16px;background:#fff;color:#222;box-shadow:0 4px 0 rgba(0,0,0,.25),inset 0 0 0 3px #ddd}
+.rolling{animation:roll .3s infinite linear}@keyframes roll{0%{transform:rotate(0) translateY(0)}50%{transform:rotate(180deg) translateY(-12px)}100%{transform:rotate(360deg) translateY(0)}}
+.land{animation:land .5s}@keyframes land{0%{transform:scale(1.5) rotate(-20deg)}60%{transform:scale(.9)}100%{transform:scale(1)}}
+.later{animation:fadeIn .4s 1.3s both}@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.chip.mini{width:24px;height:24px;font-size:11px;border-width:1px}
+.tube{display:flex;gap:3px;flex-wrap:wrap}.glass{min-width:30px;height:36px;border:1px solid var(--line);border-radius:8px 8px 14px 14px;display:flex;align-items:center;justify-content:center;font-size:12px;padding:0 2px}.glass.done{opacity:.35}.glass.next{outline:2px solid var(--ok)}
+.fly{animation:fly .9s ease-in-out forwards}
+@keyframes fly{0%{transform:translate(0,34px) scale(.3);opacity:0}12%{transform:translate(8px,6px) scale(.9) rotate(60deg);opacity:1}35%{transform:translate(52px,-58px) scale(1.2) rotate(240deg)}55%{transform:translate(105px,-40px) scale(1.1) rotate(380deg)}72%{transform:translate(150px,8px) scale(1) rotate(480deg)}80%{transform:translate(160px,-6px) scale(.9) rotate(520deg)}90%{transform:translate(168px,20px) scale(.7) rotate(560deg);opacity:1}100%{transform:translate(170px,28px) scale(.4) rotate(600deg);opacity:0}}
+.splash{position:absolute;left:180px;top:46px;width:70px;height:18px;border-radius:50%;border:3px solid var(--c);opacity:0;animation:splash .6s .72s both;z-index:1}
+@keyframes splash{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+.flash{position:absolute;inset:0;background:#ff4a2a;opacity:0;animation:flash .6s;z-index:2;pointer-events:none}@keyframes flash{0%{opacity:.85}100%{opacity:0}}
+.pop{animation:popin .5s .85s both}
+input[id^=pn]{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 10px;margin:3px 3px 3px 0;width:calc(50% - 10px)}
+#jcode,#jname{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 10px;margin:3px 3px 3px 0;width:40%;text-transform:uppercase}
+.code{font-size:56px;font-weight:800;letter-spacing:8px;text-align:center}
+.nb{position:sticky;top:0;z-index:20;background:var(--bad);color:#fff;padding:6px 10px;border-radius:10px;margin-bottom:6px;font-weight:700;text-align:center}
+.rxc{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+.rxe{position:absolute;bottom:-40px;font-size:44px;text-align:center;animation:rise 3.2s ease-out forwards}.rxe small{display:block;font-size:12px;color:var(--ink)}
+@keyframes rise{to{transform:translateY(-70vh) scale(1.3);opacity:0}}
+.toastm{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--card);color:var(--ink);border:1px solid var(--line);padding:8px 14px;border-radius:12px;z-index:50;font-weight:700}
+@media (prefers-reduced-motion:reduce){.shake,.hot,.boomS,.hot{animation:none!important}}
+</style><script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
+</head><body><div id="app"></div>
+<script>
+const ROUNDS=9,RUBYF=[5,9,13,16,20,24,28,30,34,36,40,42,46,50,52];
+const TV=[0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,6,7,7,7,8,8,8,9,9,9,10,10,10,11,11,11,12,12,12,12,13,13,13,14,14,15];
+const TC=[...Array(16).keys(),15,...Array.from({length:18},(_,k)=>16+k).flatMap(x=>[x,x]),35];
+const COL={o:['Orange','#f08a24'],g:['Green','#4fbf5a'],b:['Blue','#5b9cf0'],r:['Red','#e0453a'],y:['Yellow','#f5d63d'],p:['Purple','#a56ad8'],k:['Black','#2b2b2b'],w:['White','#f4efe0']};
+const CST={b:[[5,10,19],[5,10,19],[4,8,14],[5,10,20]],r:[[6,10,16],[4,8,14],[5,9,15],[7,11,17]],y:[[8,12,18],[9,13,19],[8,12,18],[8,12,18]],g:[[4,8,14],[6,11,18],[6,11,21],[4,8,14]],p:[[9],[12],[10],[11]]};
+const CH={w1:{col:'w',v:1,w:1},w2:{col:'w',v:2,w:2},w3:{col:'w',v:3,w:3},o1:{col:'o',v:1,cost:3},k1:{col:'k',v:1,cost:10}};
+for(const c in CST)for(let ver=1;ver<=4;ver++)(c=='p'?[1]:[1,2,4]).forEach((v,i)=>CH[c+v+'_'+ver]={col:c,v,ver,cost:CST[c][ver-1][i]});
+for(const k in CH)CH[k].hex=COL[CH[k].col][1];
+const DESC={o:'No action.',k:'End: more black chips than your opponent(s) moves your droplet; clearly more also gives a ruby.',
+b1:'Draw extra chips equal to its value; place one (or none), return the rest.',b2:'Next chips (as many as its value) cannot cost you VP/shopping if you explode (no bonus die).',b3:'On a ruby field: +1 ruby.',b4:'On a ruby field: VP equal to its value.',
+r1:'Moves extra: +1 with 1-2 orange in pot, +2 with 3+.',r2:'Set aside; after you stop it is placed after the last chip.',r3:'Moves extra by the value of the previous chip if that was white.',r4:'With a red in your pot, white 1s move 2 spaces.',
+y1:'If drawn right after a white chip, return that white to the bag.',y2:'Next chip you place moves twice as far.',y3:'White limit rises to 8, and 9 after 3 yellows.',y4:'1st yellow moves +1, 2nd +2, 3rd +3.',
+g1:'End: 1 ruby per green on the last or second-to-last space.',g2:'End: such greens add chips: 1 gives orange, 2 gives blue 1, 4 gives yellow 1.',g3:'End: move last chip by total green value (doubled if whites total exactly 7).',g4:'End: pay 1 ruby per such green to move droplet 1.',
+p1:'End: 1 purple = 1 VP; 2 = 1 VP + ruby; 3+ = 2 VP + droplet.',p2:'End: trade purples for chips, VP, rubies, droplet (1, 2 or 3 purples).',p3:'End: VP by purple field: 10-19 = 1, 20-29 = 2, 30+ = 3.',p4:'End: upgrade a chip of the same color (1 to 2, 2 to 4, or 1 to 4).'};
+const dsc=c=>DESC[c.col+(c.ver||'')]||DESC[c.col];
+const CARDS=['Everyone moves their droplet +1.','Everyone gains 1 ruby.','Everyone rolls the bonus die.','Everyone gains 1 VP.','Choose: droplet +1 or 1 ruby.','Last place moves droplet +1.','Last place gains 1 ruby.','With 0-1 rat tails: droplet +1.','Everyone\'s rat stone +1 this round.','May pay 2 rubies: droplet +1.','May pay 2 rubies: gain 1 VP.','Everyone gains 1 VP per rat tail used.',
+'If you explode: take BOTH VP and coins.','No explosion: +1 ruby at round end.','Flask refill costs 1 ruby.','You may buy two chips of the same color.','Placing a white 3: +1 ruby.','Scoring on a ruby field: 2 rubies instead of 1.','One chip you buy costs 1 less.','Droplet moves cost 1 ruby this round (adapted).','Using the flask: +1 ruby.','Buy the priciest chip: +1 VP (solo: a chip costing 10+).','Look at your first chip: place or return it.','At round end, rubies convert to VP 1:1.'];
+const price=(c,p)=>Math.max(0,c.cost-(G.card==19&&!p.buys?1:0)),fc=()=>G.card==15?1:2,dc=()=>G.card==20?1:2;
+const deckInit=()=>{const a=Array.from({length:24},(_,i)=>i+1).filter(c=>G.mode!='single'||![8,9,12].includes(c));for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}G.deck=a.slice(0,9)};
+const DIE={vp1:'+1 VP',vp2:'+2 VP',ruby:'+1 ruby',drop:'droplet +1',orange:'a free orange chip'};
+function mark(p,i,l){
+ const m=[p.vp,p.rub,dsum(p),p.bag.length,sc(p),p.pot.map(e=>e.k).join()],o=p._m;p._m=m;
+ if(!o||p.ai||!p.sum)return;
+ const t=[];if(m[0]>o[0])t.push('+'+(m[0]-o[0])+' VP');if(m[1]>o[1])t.push('+'+(m[1]-o[1])+' 💎');if(m[1]<o[1])t.push('paid '+(o[1]-m[1])+' 💎');if(m[2]>o[2])t.push('droplet +'+(m[2]-o[2]));if(m[4]>o[4])t.push('last chip moves +'+(m[4]-o[4]));if(m[5]!=o[5])t.push('a chip was upgraded/traded');
+ const ch=m[3]>o[3]?p.bag.slice(o[3]):[];if(ch.length)t.push('new chips:');
+ if(t.length)p.sum.lines.push({i,t:l+': '+t.join(', '),chips:ch});
+}
+function stopPreview(me){const s=sc(me),rr=(RUBYF.includes(s)?(G.card==18?2:1):0)+(G.card==14?1:0);
+ const t=(i,v,l)=>`<div class="tile s"><div>${i}</div><div class="big">${v}</div><div class="mut">${l}</div></div>`;
+ return`<div class="card"><b>If you stop now</b> <span class="mut">(field ${s})</span><div class="row" style="flex-wrap:nowrap;margin-top:6px">${t('⭐',TV[s],'VP')}${t('🪙',TC[s],'coins')}${t('💎',rr,'rubies')}</div></div>`}
+function scene(me){
+ const f=G.fresh&&me.pot.length,l=me.pot[me.pot.length-1],boom=me.ph=='boom',w=wsum(me),lim=thr(me);
+ const lq=[...me.pot].reverse().map(e=>CH[e.k]).find(c=>c.col!='w'),lc=lq?lq.hex:'#58b8a8';
+ return`<div class="card scene ${boom?'boomS':''}"><svg class="bagE ${f?'shake':''}" viewBox="0 0 90 100" onclick="shakeBag()" style="cursor:pointer"><title>Shake for luck (it does absolutely nothing)</title><path d="M25 18 Q45 4 65 18 L62 28 Q85 50 80 82 Q45 100 10 82 Q5 50 28 28Z" fill="#b98c5a" stroke="#6b4a26" stroke-width="3"/><path d="M28 28 Q45 36 62 28" fill="none" stroke="#6b4a26" stroke-width="3"/><text x="45" y="72" text-anchor="middle" font-size="18" font-weight="700" fill="#3b2a14">${me.bag.length}</text></svg>
+ <svg class="cauld ${w>=lim-1&&!boom?'hot':''}" viewBox="0 0 150 110"><ellipse cx="75" cy="102" rx="55" ry="7" fill="rgba(0,0,0,.25)"/><path d="M20 40 Q10 95 45 100 L105 100 Q140 95 130 40Z" fill="#3d3d46" stroke="#1d1d22" stroke-width="3"/><ellipse cx="75" cy="40" rx="55" ry="14" fill="#2a2a31" stroke="#1d1d22" stroke-width="3"/><ellipse cx="75" cy="40" rx="48" ry="10" fill="${boom?'#e0453a':lc}"/><circle class="bub" cx="58" cy="40" r="4" fill="#fff" opacity=".6"/><circle class="bub" style="animation-delay:.7s" cx="80" cy="42" r="3" fill="#fff" opacity=".6"/><circle class="bub" style="animation-delay:1.3s" cx="95" cy="39" r="4" fill="#fff" opacity=".6"/><text x="75" y="80" text-anchor="middle" font-size="20" font-weight="700" fill="${w>=lim-1?'#ff8a7a':'#f1e6d2'}">${w}/${lim}</text></svg>
+ ${f&&l?`<div class="fly">${chip(l.k)}</div><div class="splash" style="--c:${CH[l.k].hex}"></div>`:''}${boom?'<div class="burst">💥</div><div class="flash"></div>':''}</div><div class="mut" style="text-align:center;font-size:11px;margin:-6px 0 6px">Tap the bag for luck 🍀 (changes nothing, we promise)</div>`}
+const FACE={vp1:'⭐',vp2:'⭐⭐',ruby:'💎',drop:'💧',orange:'🟠'};
+function dieBox(S){if(!S.die)return'';return`<div style="text-align:center;margin:6px 0"><div id="die" class="die ${S.dieDone?'land':'rolling'}">${S.dieDone?FACE[S.die]:'🎲'}</div><div id="dieT" class="mut">${S.dieDone?'Bonus die: '+DIE[S.die]+'!':'Rolling the bonus die...'}</div></div>`}
+function rollAnim(){const S=G&&G.alive&&viewer().sum;if(!S||!S.die||S.dieDone||S.anim)return;S.anim=true;const fs=Object.values(FACE);let n=0;
+ const iv=setInterval(()=>{const d=$('die');if(d)d.textContent=fs[n++%fs.length];sfxTick();
+  if(n>10){clearInterval(iv);S.dieDone=true;sfxChime();const d2=$('die'),t=$('dieT');if(d2){d2.textContent=FACE[S.die];d2.className='die land'}if(t)t.textContent='Bonus die: '+DIE[S.die]+'!'}},120)}
+let TM=0,useTT=false,REF=false,REFT='r';
+const NET={role:null,room:null,R:null,code:'',seat:-1,seats:[],ai:1,seq:0,q:[],bcT:0,hb:0,af:0,conn:false,haveMe:false,hostSeen:0,lobby:null,pm:null,kicked:new Set(),rxT:0,lastMsg:0,toast:null,dl:null,ap:0,ready:false};
+const RULES=[['🎯 Goal','Play 9 rounds. The most VP wins (in solo, chase a high score).'],
+['🧪 Brewing','Draw chips one at a time. Each chip moves along your pot by its value. White chips add up: more than 7 and the pot explodes. Stop whenever you like to score.'],
+['📍 Scoring','Your scoring field is the one right after your last chip. It pays coins to spend and VP. Fields marked ◆ also give a ruby.'],
+['💥 Exploding','You still place the last chip, then choose the field’s VP or its coins, not both. No bonus die.'],
+['🛒 Shop','Buy up to 2 chips of different colors with your coins. Leftover coins are lost, so spend them. Yellow unlocks in round 2, purple in round 3.'],
+['💎 Rubies','Spend 2 rubies to move your droplet 1 space (a better start every round) or to refill your flask.'],
+['🧴 Flask','After drawing a white chip that did not explode, return it to the bag. Once per round until refilled.'],
+['🎲 Bonus die','Solo: roll when you do not explode. Duels and Survival: the furthest non-exploded brewer rolls. Faces: 1 VP, 2 VP, ruby, droplet, orange chip.'],
+['🐀 Rat stone','In duels and Survival, trailing brewers start with extra filled spaces.'],
+['📆 Round 6','Everyone adds one more white 1-chip to their bag.'],
+['🏁 Finish','After round 9, every 5 coins or 2 rubies left over becomes 1 VP.'],
+['🧪 Test tube','Optional advanced side: each droplet move can go on a second 12-glass track with instant bonuses.']];
+function refRow(k,head,desc){return`<div class="row" style="margin:4px 0;flex-wrap:nowrap">${chip(k)}<div style="flex:1;min-width:0"><b>${head}</b><div class="mut">${desc}</div></div></div>`}
+function refHTML(){
+ const tabs=[['r','Rules'],['c','Chips'],['f','Fortune']].map(([k,n])=>`<button class="${REFT==k?'':'alt'}" onclick="REFT='${k}';render()">${n}</button>`).join('');
+ let b='';
+ if(REFT=='r')b=RULES.map(([t,x])=>`<div style="margin:8px 0"><b>${t}</b><div class="mut">${x}</div></div>`).join('');
+ if(REFT=='c'){b=`<div class="mut">★ marks the version in your current game.</div>`+refRow('w1','White 1, 2, 3','No action. Their values add up toward the explosion limit of 7.');
+  for(const c of 'ogbrypk'){b+=`<div style="margin:12px 0 2px"><b>${COL[c][0]}</b></div>`;
+   if(c=='o')b+=refRow('o1','Cost 3',DESC.o);
+   else if(c=='k')b+=refRow('k1','Cost 10',DESC.k);
+   else for(let v=1;v<=4;v++)b+=refRow(c+'1_'+v,'Set '+v+' · '+CST[c][v-1].join('/')+'🪙'+(G&&G.sets&&G.sets[c]==v?' ★':''),DESC[c+v])}}
+ if(REFT=='f')b=`<div class="mut">One card per round. 🟣 resolves before the round, 🔵 applies during or at the end of it. Solo skips the rat-tail cards (8, 9, 12).</div>`+CARDS.map((t,i)=>`<div class="row" style="margin:4px 0;flex-wrap:nowrap"><span>${i<12?'🟣':'🔵'}</span><span><b>${i+1}.</b> ${t}</span></div>`).join('');
+ return`<div class="modal" onclick="REF=false;render()"><div class="card" onclick="event.stopPropagation()"><div class="row" style="justify-content:space-between"><b class="big">📖 Reference</b><button class="alt" onclick="REF=false;render()">Close</button></div><div>${tabs}</div>${b}</div></div>`}
+function renderMain(){render0();const a=$('app');if(!a.insertAdjacentHTML)return;if(G&&G.intro&&G.st)a.insertAdjacentHTML('beforeend',introHTML());if(REF)a.insertAdjacentHTML('beforeend',refHTML())}
+let AC=null,NB=null,amb=null,SND=true,HAP=true;
+try{SND=localStorage.getItem('qSnd')!=='0';HAP=localStorage.getItem('qHap')!=='0'}catch(e){}
+function ac(){if(!SND)return null;if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate*2,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;NB=b}catch(e){AC=null;return null}}
+ if(AC.state=='suspended')AC.resume();return AC}
+function noise(dur,f0,f1,vol,type,q){const a=ac();if(!a)return;const t=a.currentTime,s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+ s.buffer=NB;f.type=type||'bandpass';f.Q.value=q||1;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(a.destination);s.start(t);s.stop(t+dur+.05)}
+function tone(f0,f1,dur,vol,type){const a=ac();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();
+ o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.05)}
+function sfxDraw(r){noise(.2,500,1300,.25,'bandpass',2);
+ setTimeout(()=>{tone(300+r*900,520+r*1500,.12,.15);noise(.25+.3*r,2000+3500*r,6000+3000*r,.08+.2*r,'highpass')},380)}
+function sfxBoom(){noise(1.3,1600,60,.9,'lowpass',.7);tone(170,28,.9,.8,'sawtooth');noise(.35,4500,200,.5,'highpass')}
+function sfxChime(){tone(660,660,.15,.2,'triangle');setTimeout(()=>tone(990,990,.3,.2,'triangle'),130)}
+function sfxTick(){tone(900,600,.05,.1,'square')}
+function fizz(r){if(!AC)return;
+ if(!amb){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;s.loop=true;f.type='bandpass';f.Q.value=1.5;g.gain.value=0;s.connect(f);f.connect(g);g.connect(AC.destination);s.start();amb={f,g}}
+ const t=AC.currentTime;if(!SND||r==null){amb.g.gain.setTargetAtTime(0,t,.1);return}
+ amb.f.frequency.setTargetAtTime(700+3500*r,t,.2);amb.g.gain.setTargetAtTime(.01+.07*r*r,t,.2)}
+function buzz(r,boom){if(!HAP)return;try{navigator.vibrate(boom?[300,60,200,60,100,40,60]:r<.5?12:r<.7?[18,30,18]:r<.85?[28,35,28,35,28]:[45,30,45,30,70])}catch(e){}}
+function cue(me){const r=Math.min(1,wsum(me)/thr(me));if(me.boom){sfxBoom();buzz(1,true)}else{sfxDraw(r);buzz(r)}}
+let SHK=0;try{SHK=+localStorage.getItem('qShakes')||0}catch(e){}
+const SHKMSG={10:'The cauldron approves. 🍀',25:'Lucky hands!',50:'Superstitious brewer.',100:'Master of the shake.',250:'The bag is dizzy.'};
+function toast(t){try{const d=document.createElement('div');d.className='toastm';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}catch(e){}}
+function shakeBag(){if(typeof document.querySelector=='function'){const el=document.querySelector('.bagE');if(el&&el.classList){el.classList.remove('shake');if(el.getBoundingClientRect)el.getBoundingClientRect();el.classList.add('shake')}}
+ noise(.3,2600,900,.16,'bandpass',1.2);setTimeout(()=>noise(.25,3000,1100,.12,'bandpass',1.2),140);buzz(.3);
+ SHK++;try{localStorage.setItem('qShakes',SHK)}catch(e){}if(SHKMSG[SHK])toast(SHKMSG[SHK]);if(typeof shakeLuck=='function')shakeLuck()}
+function tgl(k){if(k=='s'){SND=!SND;try{localStorage.setItem('qSnd',SND?1:0)}catch(e){}if(SND)sfxChime()}else{HAP=!HAP;try{localStorage.setItem('qHap',HAP?1:0)}catch(e){}if(HAP)buzz(.6)}render()}
+const togs=()=>`<button class="alt" onclick="REF=true;render()" title="Rules">📖</button><button class="alt" onclick="tgl('s')" title="Sound">${SND?'🔊':'🔇'}</button><button class="alt" onclick="tgl('h')" title="Vibration">${HAP?'📳':'📴'}</button>`;
+const dsum=p=>p.drop+(p.dm||0)+(p.tt||0);
+const TUBE=[{t:'ruby'},{t:'vp',n:1},{t:'chip',c:['b',1]},{t:'vp',n:2},{t:'chip',c:['k',1]},{t:'vp',n:2},{t:'chip',c:['r',2]},{t:'vp',n:3},{t:'chip',c:['p',1]},{t:'vp',n:3},{t:'chip',c:['y',4]},{t:'vp',n:4}];
+const tubeTxt=b=>b.t=='ruby'?'1 ruby':b.t=='vp'?b.n+' VP':nm(ck(b.c[0],b.c[1]))+' chip into your bag';
+const tubeIcon=b=>b.t=='ruby'?'💎':b.t=='vp'?b.n+'⭐':chip(ck(b.c[0],b.c[1]),'mini');
+function tubeStep(p){const b=TUBE[p.tt||0];p.tt=(p.tt||0)+1;
+ if(b.t=='ruby')p.rub++;else if(b.t=='vp')p.vp+=b.n;else p.bag.push(ck(b.c[0],b.c[1]));
+ if(!p.ai)G.tmsg='🧪 Test tube reward: '+tubeTxt(b)}
+function mvD(p,n){for(let i=0;i<n;i++){
+ if(!G.tt||(p.tt||0)>=TUBE.length)p.drop++;
+ else if(p.ai){rng()<.6?tubeStep(p):p.drop++}
+ else p.dm=(p.dm||0)+1}}
+const humans=()=>NET.role=='phone'?[G.ps[NET.seat]]:G.alive.filter(p=>!p.ai);
+const idle=p=>['wait','ready'].includes(p.ph);
+function viewer(){const H=humans();if(H.length<2)return H[0]||G.ps[0];
+ if(G.v&&H.includes(G.v)&&!idle(G.v))return G.v;
+ return H.find(p=>!idle(p))||(H.includes(G.v)?G.v:H[0])}
+function chkDm(p){if(!p||p.ai)return;if(G.stage=='over')p.dm=0;
+ if(p.dm>0&&['draw','shop'].includes(p.ph)&&(!p.sum||p.seen)){p.after=p.ph;p.ph='dmove'}}
+const tubeRow=p=>`<div style="margin-top:6px"><div class="mut">🧪 Test tube (${p.tt||0}/12)</div><div class="tube">${TUBE.map((b,j)=>`<div class="glass ${j<(p.tt||0)?'done':j==(p.tt||0)?'next':''}">${tubeIcon(b)}</div>`).join('')}</div></div>`;
+function vsBar(){const a=G.ps[0],b=G.ps[1],d=a.vp-b.vp;
+ return`<div class="card" style="position:sticky;top:0;z-index:5"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;text-align:center"><div><div class="mut">You</div><div class="big">${a.vp} VP</div></div><div><div class="big" style="color:${d>0?'var(--ok)':d<0?'var(--bad)':'inherit'}">${d>0?'▲ +'+d:d<0?'▼ '+d:'Tied'}</div><div class="mut">⚔️ lead</div></div><div><div class="mut">${b.name.split(' ')[0]}</div><div class="big">${b.vp} VP</div></div></div>
+ <div class="mut" style="text-align:center">Rival: 🪙${b.coins} · 💎${b.rub} · droplet +${b.drop}${G.tt?' · tube '+(b.tt||0)+'/12':''} · rat stone +${b.rats}</div></div>`}
+const live=()=>['survival','campaign','party'].includes(G.mode);
+const STAGES=[
+{name:'Hazel the Cautious',icon:'🧙‍♀️',risk:.05,bp:.2,cb:0,q:'',sets:{g:1,b:1,r:1,y:1,p:1},desc:'Brews very cautiously and shops rarely. A gentle warm-up with Set 1.',taunt:'Slow and steady, dear. I never rush a brew.',onWin:'Oh my, what a steady hand you have.',onLose:'Patience always wins, dear.',goals:[{t:'Win by 10+ VP',f:s=>s.diff>=10},{t:'Explode at most twice',f:s=>s.boom<=2}]},
+{name:'Bram the Gambler',icon:'🎲',risk:.45,bp:.5,cb:0,q:'',sets:{g:2,b:2,r:2,y:2,p:2},desc:'Pushes his luck: huge scores or big booms. Set 2.',taunt:'Fortune favors the bold! Or the foolish. Let us find out which.',onWin:'Bah! One more draw and I would have had you.',onLose:'Ha! Nothing beats a good gamble.',goals:[{t:'Win by 8+ VP',f:s=>s.diff>=8},{t:'Use your flask at most twice',f:s=>s.flask<=2}]},
+{name:'Fiona the Flask-Fiend',icon:'🧴',risk:.22,bp:.35,cb:0,q:'flask',sets:{g:3,b:3,r:3,y:3,p:3},desc:'Her flask refills for free every round. Set 3.',taunt:'My flask never runs dry. Can you say the same?',onWin:'Hmph. I must have spilled a drop.',onLose:'Always one more chip to put back, darling.',goals:[{t:'Explode at most once',f:s=>s.boom<=1},{t:'Buy 3+ green chips',f:s=>(s.col.g||0)>=3}]},
+{name:'Quill the Ruby Hoarder',icon:'💎',risk:.2,bp:.25,cb:0,q:'ruby',sets:{g:4,b:4,r:4,y:4,p:4},desc:'Gains a ruby every round, so her droplet races ahead. Set 4.',taunt:'Rubies are just patience in crystal form.',onWin:'Impossible! I counted every ruby.',onLose:'Shiny things do add up.',goals:[{t:'Win by 8+ VP',f:s=>s.diff>=8},{t:'Explode at most twice',f:s=>s.boom<=2}]},
+{name:'Morgana Black-Widow',icon:'🕷️',risk:.25,bp:.4,cb:0,q:'black',sets:{g:3,b:1,r:4,y:2,p:3},desc:'Starts with 2 black chips and buys more. Fight her for the black bonuses.',taunt:'Every black chip is a little bite. Care to count them?',onWin:'You outwitted my web. Well played.',onLose:'Caught in my web again.',goals:[{t:'Buy 2+ black chips',f:s=>(s.col.k||0)>=2},{t:'Win by 6+ VP',f:s=>s.diff>=6}]},
+{name:'The Grand Quack',icon:'🦆',risk:.22,bp:.3,bc:1,cb:0,q:'boss',sets:{g:4,b:2,r:3,y:4,p:2},desc:'Boss: a bonus coin, a ruby and a free flask every round.',taunt:'Behold, the greatest quack in all of Quedlinburg!',onWin:'Quack?! No... the crown is yours.',onLose:'Quack quack! Better luck next fair.',goals:[{t:'Win by 5+ VP',f:s=>s.diff>=5},{t:'Explode at most twice',f:s=>s.boom<=2}]}];
+let camp={unlocked:0,wins:{},stars:{},diff:1};try{camp=JSON.parse(localStorage.getItem('quacksCamp'))||camp}catch(e){}
+camp.stars=camp.stars||{};if(camp.diff==null)camp.diff=1;
+const saveCamp=()=>{try{localStorage.setItem('quacksCamp',JSON.stringify(camp))}catch(e){}};
+function campEnd(){const me=G.ps[0],rv=G.ps[1];G.won=me.vp>rv.vp||(me.vp==rv.vp&&me.coins>rv.coins);
+ const s={...me.stat,diff:me.vp-rv.vp,vp:me.vp};
+ G.earned=[G.won,...G.st.goals.map(g=>G.won&&g.f(s))];
+ if(G.won){camp.wins[G.si]=Math.max(camp.wins[G.si]||0,me.vp);camp.unlocked=Math.max(camp.unlocked,G.si+1)}
+ const o=camp.stars[G.si]||[false,false,false];camp.stars[G.si]=o.map((x,i)=>x||!!G.earned[i]);saveCamp()}
+function campOver(){const me=G.ps[0],rv=G.ps[1],st=G.st,nx=G.si+1<STAGES.length;
+ return`<div class="card" style="text-align:center"><div style="font-size:44px">${st.icon}</div><div class="big">${G.won?'🏆 Victory!':'💀 Defeat'}</div><div>You ${me.vp} VP vs ${rv.name} ${rv.vp} VP</div><div class="mut">“${G.won?st.onWin:st.onLose}”</div>
+ <div style="margin-top:8px;text-align:left"><div>${G.earned[0]?'⭐':'☆'} Win the duel</div>${st.goals.map((g,i)=>`<div>${G.earned[i+1]?'⭐':'☆'} ${g.t}</div>`).join('')}</div>
+ <div class="mut" style="margin-top:6px">${G.won?(nx?'Next stage unlocked.':'Campaign complete!'):'Try a different buying plan and challenge them again.'}</div></div>`
+ +(G.won&&nx?`<button class="go" onclick="newGame('campaign',${G.si+1})">Next stage</button>`:'')+`<button onclick="newGame('campaign',${G.si})">${G.won?'Replay':'Retry'}</button><button class="alt" onclick="act('menu')">Campaign map</button>`}
+function stageList(){return`<div class="row" style="margin:4px 0">Difficulty: ${['Easy','Normal','Hard'].map((n,i)=>`<button class="${camp.diff==i?'':'alt'}" onclick="camp.diff=${i};saveCamp();render()">${n}</button>`).join('')}</div>`+
+ STAGES.map((t,i)=>{const sr=camp.stars[i]||[];return`<div class="row" style="margin:8px 0;flex-wrap:nowrap"><span style="font-size:28px">${t.icon}</span><div style="flex:1;min-width:0"><b>${i+1}. ${t.name}</b> ${[0,1,2].map(k=>sr[k]?'⭐':'☆').join('')}<div class="mut">${t.desc}</div><div class="mut">☆ Win · ☆ ${t.goals.map(g=>g.t).join(' · ☆ ')}</div></div><button onclick="newGame('campaign',${i})" ${i<=camp.unlocked?'':'disabled'}>${i<=camp.unlocked?'Play':'🔒'}</button></div>`}).join('')}
+function introHTML(){const t=G.st;return`<div class="modal"><div class="card" style="text-align:center"><div style="font-size:56px">${t.icon}</div><div class="big">${t.name}</div><div class="mut">Stage ${G.si+1} · ${['Easy','Normal','Hard'][camp.diff]}</div><p>“${t.taunt}”</p><div class="mut">${t.desc}</div><div class="mut" style="margin-top:6px">⭐ Win · ⭐ ${t.goals.map(g=>g.t).join(' · ⭐ ')}</div><button class="go" onclick="act('begin')">Begin duel</button></div></div>`}
+function aiStep(p){
+ if(p.done)return;
+ const l=p.pot[p.pot.length-1];
+ if(p.boom||!p.bag.length){p.done=true;return}
+ if(p.flask&&l&&CH[l.k].w&&wsum(p)>=thr(p)-1){flask(p);return}
+ if(odds(p)>p.risk){p.done=true;return}
+ drawOne(p);
+}
+function aiPanel(){return G.alive.filter(p=>p.ai).map(p=>{const st=p.boom?'💥 exploded':p.done?'✋ stopped':'🎲 drawing…';
+ return`<div style="margin:6px 0"><div class="row" style="justify-content:space-between"><b>${p.name}</b><span class="mut">${wsum(p)}/${thr(p)} · ${st}</span></div><div class="pot" style="min-height:26px;gap:3px">${p.pot.map(e=>chip(e.k,'mini')).join('')||'<span class="mut">empty</span>'}</div></div>`}).join('')}
+function tickOnce(){
+ if(!G||G.intro||!live()||G.stage!='play')return;
+ G.alive.filter(p=>p.ai).forEach(aiStep);
+ tryFinish();
+ if(G.stage!='play'){render();return}
+ if(NET.role=='host'){renderHost();bcSoon();return}
+ const e=$('aip');if(e)e.innerHTML=aiPanel();
+}
+function tick(){if(!G||G.stage!='play')return;tickOnce();TM=setTimeout(tick,650+rnd(500))}
+function tryFinish(){if(G.stage=='play'&&G.alive.every(p=>p.ai?p.done:p.ph=='wait'))finish()}
+function rollDie(p){const f=['vp1','vp2','ruby','drop','orange','ruby'][rnd(6)];
+ if(f=='vp1')p.vp++;if(f=='vp2')p.vp+=2;if(f=='ruby')p.rub++;if(f=='drop')mvD(p,1);if(f=='orange')p.bag.push('o1');return f}
+function startRound(){
+ const A=G.alive,c=G.card=G.deck.shift(),par=5*(G.round-1);G.stage='play';
+ const last=p=>G.mode=='single'?p.vp<par:p.vp==Math.min(...A.map(q=>q.vp));
+ A.forEach(p=>{p.looked=false;p.spent=0;p.done=false;if(p.cb)p.coins=Math.max(0,p.coins+p.cb);
+  if(p.q=='ruby')p.rub++;if(p.q=='flask')p.flask=true;if(p.q=='boss'){p.coins+=(p.bc==null?2:p.bc);p.rub++;p.flask=true}
+  if(c==1||(c==6&&last(p))||(c==8&&p.rats<=1))mvD(p,1);
+  if(c==2||(c==7&&last(p)))p.rub++;
+  if(c==3)rollDie(p);
+  if(c==4)p.vp++;
+  if(c==9)p.rats++;
+  if(c==12)p.vp+=p.rats;
+  if(p.ai){if(c==5)rng()<.5?mvD(p,1):p.rub++;if(c==10&&p.rub>=2){p.rub-=2;mvD(p,1)}if(c==11&&p.rub>=2&&G.round>=6){p.rub-=2;p.vp++}}
+ });
+ A.filter(p=>!p.ai).forEach(p=>{p.ph=[5,10,11].includes(c)?'card':'draw';p.buys=0;p.cols=[]});
+ A.forEach(chkDm);
+ clearTimeout(TM);if(live())TM=setTimeout(tick,900);
+}
+let rng=Math.random;
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const dnow=new Date(),dayKey=dnow.getFullYear()+'-'+(dnow.getMonth()+1)+'-'+dnow.getDate(),dSeed=[...dayKey].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261);
+const dailySets=()=>{const q=mulberry(dSeed);return'gbryp'.split('').map(()=>1+Math.floor(q()*4))};
+let dBest=0;try{dBest=+localStorage.getItem('quacksD'+dayKey)||0}catch(e){}
+const rnd=n=>Math.floor(rng()*n),$=id=>document.getElementById(id);
+let G=null,best=0;try{best=+localStorage.getItem('quacksBest')||0}catch(e){}
+const ck=(c,v)=>(c=='o'||c=='k')?c+v:c+v+'_'+G.sets[c];
+const wsum=p=>p.pot.reduce((s,e)=>s+(CH[e.k].w||0),0);
+const nc=(p,c)=>p.pot.filter(e=>CH[e.k].col==c);
+const thr=p=>{const y=p.pot.filter(e=>CH[e.k].col=='y').length;return G.sets.y==3?(y>=3?9:y>=1?8:7):7};
+const start=p=>p.drop+p.rats,end=p=>p.pot.length?p.pot[p.pot.length-1].f:start(p),sc=p=>Math.min(53,end(p)+1);
+let lastSets={g:1,b:1,r:1,y:1,p:1};
+const mk=(name,ai,risk)=>({ph:'draw',buys:0,cols:[],stat:{boom:0,flask:0,col:{}},seen:true,sum:null,dq:[],uo:[],name,ai,risk,bag:['w1','w1','w1','w1','w2','w2','w3','o1',ck('g',1)],pot:[],drop:0,tt:0,dm:0,rats:0,flask:true,coins:0,rub:0,vp:0,last:'',pend:null,aside:[],safe:0,prot:false,dbl:false,boom:false});
+function newGame(mode,si,cfg){
+ const daily=mode=='daily';if(daily){mode='single';rng=mulberry(dSeed)}else rng=Math.random;
+ const st=mode=='campaign'?STAGES[si]:null;
+ G={mode,daily,sets:{},tt:!daily&&useTT,intro:!!st};
+ 'gbryp'.split('').forEach(x=>{G.sets[x]=daily?1+rnd(4):st?st.sets[x]:(()=>{const e=$('s_'+x);if(e)lastSets[x]=+e.value;return lastSets[x]})()});
+ let ps;
+ if(mode=='party'){cfg=cfg||readParty();G.cfg=cfg;ps=cfg.names.map(n=>mk(n,false,0));[['Hazel',.12],['Bram',.2],['Quill',.3]].slice(0,cfg.ai).forEach(a=>ps.push(mk(a[0],true,a[1])))}
+ else{ps=[mk('You',false,0)];
+  if(st){const rv=mk(st.name,true,st.risk*[.8,1,1.2][camp.diff]);rv.q=st.q;rv.bp=Math.min(1,(st.bp==null?.6:st.bp)*[.6,1,1.4][camp.diff]);rv.bc=st.bc;rv.cb=(st.cb||0)+[-1,0,2][camp.diff];if(st.q=='black')rv.bag.push('k1','k1');ps.push(rv)}
+  if(mode=='survival')[['Hazel',.12],['Bram',.2],['Quill',.3]].forEach(a=>ps.push(mk(a[0],true,a[1])))}
+ Object.assign(G,{st,si,ps,alive:ps.slice(),round:1,gameNo:1,stage:'play',bag:false,msg:''});deckInit();startRound();render();
+}
+function readParty(){const n=+$('np').value||2,names=[];for(let i=1;i<=n;i++){const e=$('pn'+i);names.push(((e&&e.value)||'Player '+i).replace(/[<>&"]/g,'').slice(0,14)||'Player '+i)}
+ return{names,ai:+($('pai')&&$('pai').value)||0}}
+function partyOver(){const s=[...G.alive].sort((a,b)=>b.vp-a.vp||b.coins-a.coins),w=s[0];
+ return`<div class="card" style="text-align:center"><div style="font-size:44px">🏆</div><div class="big">${w.name} wins!</div><div class="mut">${s.map(q=>q.name+' '+q.vp).join(' · ')}</div></div>${NET.role=='phone'?'<div class="mut" style="margin:8px 0">Waiting for the host to start a rematch…</div><button class="alt" onclick="act(\'menu\')">Leave room</button>':'<button onclick="act(\'again\')">Play again</button><button class="alt" onclick="act(\'menu\')">'+(NET.role=='host'?'Close room':'Menu')+'</button>'}`}
+const odds=p=>p.bag.length?p.bag.filter(k=>CH[k].w&&wsum(p)+CH[k].w>thr(p)).length/p.bag.length:0;
+function place(p,k){
+ const c=CH[k],pot=p.pot,e0=end(p),v=c.ver,n=x=>nc(p,x).length;let mv=c.v;
+ const win=p.safe>0;if(win)p.safe--;
+ if(k=='w3'&&G.card==17)p.rub++;
+ if(c.col=='r'){
+  if(v==2){p.aside.push(k);return}
+  if(v==1){const o=n('o');mv+=o>=3?2:o>=1?1:0}
+  if(v==3){const l=pot[pot.length-1];if(l&&CH[l.k].w)mv+=CH[l.k].w}
+ }
+ if(c.col=='w'&&c.w==1&&G.sets.r==4&&n('r'))mv=2;
+ if(c.col=='y'&&v==4){const q=n('y')+1;mv+=q<=3?q:0}
+ if(p.dbl){mv*=2;p.dbl=false}
+ const f=Math.min(53,e0+mv);
+ if(c.col=='y'&&v==1){const l=pot[pot.length-1];if(l&&CH[l.k].w){pot.pop();p.bag.push(l.k)}}
+ pot.push({k,f});
+ if(c.col=='b'&&v==3&&RUBYF.includes(f))p.rub++;
+ if(c.col=='b'&&v==4&&RUBYF.includes(f))p.vp+=c.v;
+ if(c.col=='y'&&v==2)p.dbl=true;
+ if(wsum(p)>thr(p)){p.boom=true;if(win)p.prot=true;return}
+ if(c.col=='b'&&v==2)p.safe=Math.max(p.safe,c.v);
+ if(c.col=='b'&&v==1&&p.bag.length){
+  p.pend=[];for(let i=0;i<Math.min(c.v,p.bag.length);i++)p.pend.push(p.bag.splice(rnd(p.bag.length),1)[0]);
+  if(p.ai)autoPick(p);
+ }
+}
+function drawOne(p){if(!p.bag.length)return;const k=p.bag.splice(rnd(p.bag.length),1)[0];
+ if(G.card==23&&!p.looked){p.looked=true;p.pend=[k];if(p.ai)autoPick(p);return}place(p,k)}
+function pick(p,i){const k=i>=0?p.pend.splice(i,1)[0]:null;p.bag.push(...p.pend);p.pend=null;if(k)place(p,k)}
+function autoPick(p){
+ const s=k=>CH[k].w&&wsum(p)+CH[k].w>thr(p)?-99:CH[k].v+(CH[k].col!='w'?.5:0);
+ let b=0;p.pend.forEach((k,i)=>{if(s(k)>s(p.pend[b]))b=i});pick(p,s(p.pend[b])<0?-1:b);
+}
+function flask(p){const e=p.pot.pop();p.bag.push(e.k);p.flask=false;if(G.card==21)p.rub++}
+function aiDraw(p){
+ while(p.bag.length&&!p.boom){
+  const l=p.pot[p.pot.length-1];
+  if(p.flask&&l&&CH[l.k].w&&wsum(p)>=thr(p)-1)flask(p);
+  if(odds(p)>p.risk)break;drawOne(p);
+ }
+}
+function settle(p){p.aside.splice(0).forEach(k=>p.pot.push({k,f:Math.min(53,end(p)+CH[k].v)}))}
+function upgKey(p,k,to){const e=p.pot.find(e=>e.k==k),c=CH[k];if(e)e.k=c.col=='w'?'w'+to:c.col+to+'_'+c.ver}
+function upgOpts(p){const q=nc(p,'p').length,o=[],seen={};
+ p.pot.forEach(e=>{const c=CH[e.k];if(!'gbry'.includes(c.col)||seen[e.k])return;seen[e.k]=1;
+  if(q>=1&&c.v==1)o.push({k:e.k,to:2});
+  if(c.col!='w'&&((q>=2&&c.v==2)||(q>=3&&c.v==1)))o.push({k:e.k,to:4})});return o}
+function endRound(p,choice){
+ settle(p);p.choice=choice;p.dec={};p.uo=upgOpts(p);
+ const l2=p.pot.slice(-2).filter(e=>CH[e.k].col=='g').length;
+ p.dq=[];if(G.sets.g==4&&l2&&p.rub>0)p.dq.push('g');if(G.sets.p==4&&p.uo.length)p.dq.push('u');
+ p.ph=p.dq.length?'dec':'wait';tryFinish()}
+function upg(p,from,to){
+ const e=p.pot.find(e=>'gbry'.includes(CH[e.k].col)&&CH[e.k].v==from);
+ if(e){const c=CH[e.k];e.k=c.col+to+'_'+c.ver}
+}
+function B(p,o){
+ const pot=p.pot,n=pot.length,lastTwo=pot.slice(-2).filter(e=>CH[e.k].col=='g'),g=G.sets;
+ const kn=nc(p,'k').length;mark(p);
+ if(kn){
+  if(o.o!==undefined){if(kn>o.o){mvD(p,1);p.rub++}else if(kn==o.o)mvD(p,1)}
+  else if(kn>o.l&&kn>o.r){mvD(p,1);p.rub++}else if(kn>o.l||kn>o.r)mvD(p,1);
+ }
+ mark(p,'⚫','Black chips');
+ if(g.g==1)p.rub+=lastTwo.length;
+ if(g.g==2)lastTwo.forEach(e=>{const v=CH[e.k].v;p.bag.push(v==1?'o1':v==2?ck('b',1):ck('y',1))});
+ if(g.g==3&&n){const s=nc(p,'g').reduce((a,e)=>a+CH[e.k].v,0)*(wsum(p)==7?2:1);pot[n-1].f=Math.min(53,pot[n-1].f+s)}
+ if(g.g==4){const m=Math.min(lastTwo.length,p.rub,p.ai?9:(p.dec&&p.dec.g)||0);p.rub-=m;mvD(p,m)}
+ mark(p,'🟢','Green chips');
+ const pn=nc(p,'p'),q=pn.length;
+ if(g.p==1){if(q==1)p.vp++;else if(q==2){p.vp++;p.rub++}else if(q>=3){p.vp+=2;mvD(p,1)}}
+ if(g.p==2&&q){const L=Math.min(q,3);
+  if(L==1){p.bag.push('k1');p.vp++;p.rub++}
+  if(L==2){p.bag.push(ck('g',1),ck('b',2));p.vp+=3;mvD(p,1)}
+  if(L==3){p.bag.push(ck('y',4));p.vp+=6;p.rub++;mvD(p,2)}
+  for(let i=0;i<L;i++)pot.splice(pot.indexOf(pn[i]),1);}
+ if(g.p==3)pn.forEach(e=>p.vp+=e.f>=30?3:e.f>=20?2:e.f>=10?1:0);
+ if(g.p==4){if(p.ai){if(q==1)upg(p,1,2);else if(q==2)upg(p,2,4);else if(q>=3)upg(p,1,4)}else if(p.dec&&p.dec.u)upgKey(p,p.dec.u.k,p.dec.u.to)}
+ mark(p,'🟣','Purple chips');
+}
+function aiShop(p){
+ const cols=[];let n=0;
+ Object.keys(CH).filter(k=>avail(CH[k])).sort((a,b)=>(p.q=='black'?(CH[b].col=='k')-(CH[a].col=='k'):0)||CH[b].cost-CH[a].cost).forEach(k=>{
+  const c=CH[k],pr=Math.max(0,c.cost-(G.card==19&&!n?1:0));if(n<2&&(!cols.includes(c.col)||G.card==16)&&p.coins>=pr&&rng()<(c.col=='k'?(p.q=='black'?1:.2):(p.bp==null?.6:p.bp))){p.coins-=pr;p.bag.push(k);cols.push(c.col);n++;p.spent=Math.max(p.spent,c.cost)}});
+ if(G.card==24&&G.round>=5){p.vp+=p.rub;p.rub=0}
+ if(!p.flask&&p.rub>=fc()){p.flask=true;p.rub-=fc()}
+ while(p.rub>=dc()){mvD(p,1);p.rub-=dc()}
+ p.coins=0;
+}
+function avail(c){return c.cost&&(!c.ver||G.sets[c.col]==c.ver)&&!(c.col=='y'&&G.round<2)&&!(c.col=='p'&&G.round<3)}
+function finish(){
+ const A=G.alive,fin=G.round==ROUNDS,Hs=A.filter(p=>!p.ai);
+ A.forEach(p=>{p.b0=[p.vp,p.coins,p.rub,dsum(p)]});
+ A.filter(p=>p.ai&&!p.done).forEach(aiDraw);A.forEach(settle);
+ const bk=p=>nc(p,'k').length,N=A.length;
+ const opp=A.map((p,i)=>G.mode=='single'?{o:G.round<3?0:rnd(3)}:N==2?{o:bk(A[1-i])}:{l:bk(A[(i+N-1)%N]),r:bk(A[(i+1)%N])});
+ const ok=A.filter(p=>!p.boom),mx=Math.max(...ok.map(sc)),roll=G.mode=='single'?ok:ok.filter(p=>sc(p)==mx);
+ A.forEach((p,i)=>{
+  let t='';const H=!p.ai;p._m=null;if(H&&p.boom)p.stat.boom++;
+  p.rc={pot:p.pot.map(e=>e.k),boom:p.boom&&!p.prot,die:null};
+  if(H)p.sum={pot:p.pot.map(e=>({k:e.k})),boom:p.boom,prot:p.prot,lines:[],round:G.round};
+  if(roll.includes(p)){const f=rollDie(p);p.rc.die=f;t='🎲'+f+' ';if(H){p.sum.die=f;p.sum.dieDone=false}if(H)p.sum.lines.push({i:'🎲',t:'Bonus die: '+DIE[f],chips:f=='orange'?['o1']:[]})}else if(H)p.sum.lines.push({i:'🎲',t:p.boom?'No bonus die (you exploded)':'No bonus die (not the furthest)'});
+  B(p,opp[i]);
+  const s=sc(p),rr=RUBYF.includes(s)?(G.card==18?2:1):0;p.rub+=rr;
+  if(H&&rr)p.sum.lines.push({i:'◆',t:'Ended on ruby field '+s+': +'+rr+' 💎'+(G.card==18?' (Fortune 18 doubled it)':'')});
+  if(G.card==14&&!p.boom){p.rub++;if(H)p.sum.lines.push({i:'🔵',t:'Fortune 14: no explosion, +1 💎'})}
+  const ex=p.boom&&!p.prot&&G.card!=13,ch=ex?(p.ai?(G.round<5||p.coins<8?'coins':'vp'):p.choice):'both';
+  if(ch!='vp'){p.coins+=TC[s]}if(ch!='coins'){p.vp+=TV[s]}
+  if(H)p.sum.lines.push({i:ex?'💥':'🏁',t:'Scoring field '+s+': '+(ch=='vp'?TV[s]+' VP':ch=='coins'?TC[s]+' coins':TV[s]+' VP + '+TC[s]+' coins')+(ex?' (exploded: your pick)':G.card==13&&p.boom?' (Fortune 13: both!)':'')});
+  p.last=t+(ex?'💥 ':'')+(ch=='vp'?TV[s]+'VP':ch=='coins'?TC[s]+'c':TV[s]+'VP '+TC[s]+'c');
+  p.bag.push(...p.pot.map(e=>e.k));Object.assign(p,{pot:[],boom:false,prot:false,safe:0,dbl:false,pend:null});
+ });
+ A.forEach(p=>{p.rc.dv=p.vp-p.b0[0];p.rc.dc=p.coins-p.b0[1]});
+ Hs.forEach(p=>{p.sum.d=[p.vp-p.b0[0],p.coins-p.b0[1],p.rub-p.b0[2],dsum(p)-p.b0[3]];p.sum.others=A.filter(q=>q!==p).map(q=>[q.name,q.last]);p.seen=false});
+ if(fin){A.forEach(p=>{p.bonus=Math.floor(p.coins/5)+(G.card==24?p.rub:Math.floor(p.rub/2));p.vp+=p.bonus});
+  Hs.forEach(p=>{p.sum.d[0]+=p.bonus;p.sum.lines.push({i:'🏆',t:'Final conversion: +'+p.bonus+' VP from leftover coins and rubies'});p.dm=0;p.ph='over'});
+  const me=G.ps[0];if(G.daily){if(me.vp>dBest){dBest=me.vp;try{localStorage.setItem('quacksD'+dayKey,dBest)}catch(e){}}}else if(G.mode=='single'&&me.vp>best){best=me.vp;try{localStorage.setItem('quacksBest',best)}catch(e){}}if(G.mode=='campaign')campEnd();G.stage='over';return}
+ A.filter(p=>p.ai).forEach(aiShop);G.stage='shop';Hs.forEach(p=>{p.ph='shop';p.buys=0;p.cols=[]});
+}
+function nextRound(){
+ const A=G.alive;
+ if(G.card==22){const mx=Math.max(...A.map(p=>p.spent));
+  if(G.mode=='single'){if(G.ps[0].spent>=10)G.ps[0].vp++}else if(mx>0)A.filter(p=>p.spent==mx).forEach(p=>p.vp++)}
+ G.round++;if(G.round==6)A.forEach(p=>p.bag.push('w1'));
+ const m=G.mode=='single'?5*(G.round-1):Math.max(...A.map(p=>p.vp));
+ A.forEach(p=>p.rats=G.mode=='single'?0:Math.max(0,Math.min(5,Math.floor((m-p.vp)/3))));startRound()}
+function after(p){if(p.pend)p.ph='pick';else if(p.boom){if(p.prot)endRound(p);else p.ph='boom'}else p.ph='draw'}
+function actE(a,x,pl){
+ if(a=='menu'){G=null;clearTimeout(TM);fizz(null);render();return}
+ const me=pl||viewer();G.fresh=false;G.tmsg='';
+ if(a=='draw'){drawOne(me);G.fresh=true;cue(me);after(me)}
+ if(a=='pick'){pick(me,x);G.fresh=x>=0;if(x>=0)cue(me);after(me)}
+ if(a=='flask'){flask(me);me.stat.flask++}
+ if(a=='begin')G.intro=false;
+ if(a=='unlock')G.pass=false;
+ if(a=='stop'){sfxChime();buzz(.3);endRound(me)}
+ if(a=='choose')endRound(me,x);
+ if(a=='dec'){const t=me.dq[0];me.dec[t]=t=='g'?x:(x>=0?me.uo[x]:null);me.dq.shift();if(!me.dq.length){me.ph='wait';tryFinish()}}
+ if(a=='buy'){const c=CH[x],pr=price(c,me);if(me.buys<2&&(!me.cols.includes(c.col)||G.card==16)&&me.coins>=pr){me.coins-=pr;me.bag.push(x);me.buys++;me.cols.push(c.col);me.spent=Math.max(me.spent,c.cost);me.stat.col[c.col]=(me.stat.col[c.col]||0)+1}}
+ if(a=='trade'&&me.rub>=1){me.rub--;me.vp++}
+ if(a=='card'){const c=G.card;if(c==5)x=='drop'?mvD(me,1):me.rub++;else if(x=='use'&&me.rub>=2){me.rub-=2;c==10?mvD(me,1):me.vp++}me.ph='draw'}
+ if(a=='fill'&&me.rub>=fc()&&!me.flask){me.rub-=fc();me.flask=true}
+ if(a=='drop'&&me.rub>=dc()){me.rub-=dc();mvD(me,1)}
+ if(a=='next'){me.coins=0;me.ph='ready';if(G.alive.every(q=>q.ai||q.ph=='ready'))nextRound()}
+ if(a=='bag')G.bag=!G.bag;
+ if(a=='seen')me.seen=true;
+ if(a=='again')newGame(G.daily?'daily':G.mode,G.si,G.cfg);
+ if(a=='share'){const t='Quacks Daily '+dayKey+': '+me.vp+' VP (sets '+dailySets().join('')+')';try{navigator.clipboard.writeText(t)}catch(e){}G.copied=true}
+ if(a=='cont')cont();
+ if(a=='dmove'){me.dm--;if(x=='pot')me.drop++;else tubeStep(me);if(me.dm<=0){me.dm=0;me.ph=me.after}}
+ chkDm(me);
+ render();
+}
+function cont(){
+ const out=[...G.alive].sort((a,b)=>a.vp-b.vp||a.coins-b.coins)[0];
+ G.alive=G.alive.filter(p=>p!==out);G.msg=out.name+' was eliminated.';
+ if(out===G.ps[0]){G.stage='lost';return}
+ if(G.alive.length==1){G.stage='won';return}
+ G.alive.forEach(p=>Object.assign(p,mk(p.name,p.ai,p.risk)));
+ G.round=1;G.gameNo++;deckInit();startRound();
+}
+const nm=k=>{const c=CH[k];return COL[c.col][0]+' '+c.v+(c.ver?' (set '+c.ver+')':'')};
+const chip=(k,x)=>{const c=CH[k];return`<span class="chip ${c.col} ${typeof x=='string'?x:''}" title="${nm(k)}" style="background:${c.hex}">${c.w||c.v}</span>`};
+function preset(t){'gbryp'.split('').forEach(x=>$('s_'+x).value=t=='r'?1+rnd(4):t)}
+function render0(){
+ const A=$('app');
+ if(!G){
+  A.innerHTML=`<h1>🧪 Quacks of Quedlinburg</h1><p class="mut">Prototype v3. Stay at 7 white points or under. ${togs()}</p>
+  <div class="card"><b>Ingredient sets</b><div class="mut">Orange and black are always in. Pick set 1-4 for each color, so you can mix sets.</div>
+  ${'gbryp'.split('').map(x=>`<div class="row" style="margin:4px 0">${chip(x+(x=='p'?'1':'2')+'_1')}<span style="flex:1">${COL[x][0]}</span><select id="s_${x}"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>`).join('')}
+  ${[1,2,3,4].map(i=>`<button class="alt" onclick="preset(${i})">Set ${i}</button>`).join('')}<button class="alt" onclick="preset('r')">Random mix</button>
+  <label class="row" style="margin-top:8px"><input type="checkbox" ${useTT?'checked':''} onchange="useTT=this.checked"><span>Advanced test-tube side (a second droplet track with bonuses)</span></label></div>
+  <div class="card"><b>📅 Daily challenge</b><p class="mut">${dayKey}: same sets (G${dailySets()[0]} B${dailySets()[1]} R${dailySets()[2]} Y${dailySets()[3]} P${dailySets()[4]}) and Fortune deck for everyone today. Best today: ${dBest||'-'}</p><button onclick="newGame('daily')">Play today's challenge</button></div>
+  <div class="card"><b>⚔️ Campaign: beat your rival</b><p class="mut">Duel a rival with a unique quirk over 9 rounds. Finish with more VP to win and unlock the next stage.</p>${stageList()}</div>
+  ${NET.room?`<div class="card"><b>📡 Online party (phones)</b><p class="mut">Friends join from their own phones with a room code, like Jackbox. One device hosts (a laptop or TV) and everyone plays on their phone. ${NET.viaPeer?'Friends open this same page, tap Join and type the code. No accounts needed.':'Everyone needs to be signed in and invited to this page.'}</p><button class="go" onclick="hostOpen()">Host a room</button><div class="row"><input id="jcode" maxlength="4" placeholder="CODE"><input id="jname" maxlength="14" placeholder="Your name"><button onclick="phoneJoin()">Join</button></div></div>`:''}
+  <div class="card"><b>👥 Party: pass and play</b><p class="mut">2-4 players share this device. Everyone brews in secret and the device is passed between turns. Add AI brewers if you like.</p>
+  <div class="row">Players <select id="np"><option>2</option><option>3</option><option>4</option></select> AI brewers <select id="pai"><option>0</option><option>1</option><option>2</option><option>3</option></select></div>
+  ${[1,2,3,4].map(i=>`<input id="pn${i}" maxlength="14" placeholder="Player ${i} name">`).join('')}
+  <div><button onclick="newGame('party')">Start party</button></div></div>
+  <div class="card"><b>Single player</b><p class="mut">9 rounds, high score. Black chips are compared to a simulated ghost opponent. Best: ${best} VP</p><button onclick="newGame('single')">Play</button></div>
+  <div class="card"><b>Survival</b><p class="mut">Vs 3 AI. Lowest score eliminated after each 9-round game. Trailing brewers get rat stones.</p><button onclick="newGame('survival')">Play</button></div>`;return}
+ const me=viewer(),multi=humans().length>1,p=['play','shop'].includes(G.stage)?me.ph:G.stage,r=odds(me);
+ if(me!==G.v){G.v=me;if(multi&&!['over','lost','won'].includes(G.stage))G.pass=true}
+ if(G.pass&&multi&&!['over','lost','won'].includes(G.stage)){fizz(null);A.innerHTML=`<div class="card" style="text-align:center;margin-top:40px"><div style="font-size:54px">🔒</div><div class="big">Pass the device to ${me.name}</div><p class="mut">No peeking at other players' bags!</p><button class="go" onclick="act('unlock')">I'm ${me.name}, reveal my turn</button></div>`;return}
+ const col=r<.2?'var(--ok)':r<.4?'#e0a020':'var(--bad)';
+ let h=`<div class="row" style="justify-content:space-between"><h1>🧪 ${G.mode=='single'?'High Score':G.mode=='campaign'?'Stage '+(G.si+1):G.mode=='party'?'Party':'Survival'}</h1><span>${togs()}<button class="alt" onclick="act('bag')">🎒 Bag</button><button class="alt" onclick="act('menu')">Menu</button></span></div>
+ <div class="mut">${multi?'👤 <b>'+me.name+'</b> · ':''}${G.mode=='survival'?'Game '+G.gameNo+' · ':''}Round ${Math.min(G.round,ROUNDS)}/${ROUNDS}${G.round>=2?' · Yellow':''}${G.round>=3?' · Purple':''} unlocked</div>
+ ${G.st?`<div class="mut">⚔️ ${G.st.name}: ${G.st.desc}</div><div class="mut">⭐ Goals: ${G.st.goals.map(g=>g.t).join(' · ')}</div>`:''}<div class="card" style="padding:8px 12px"><b>${G.card<=12?'🟣':'🔵'} Fortune ${G.card}:</b> ${CARDS[G.card-1]}</div>
+ ${G.tmsg?'<div class="card">'+G.tmsg+'</div>':''}${G.mode=='campaign'?vsBar():''}<div class="card"><table><tr><th>Brewer</th><th>VP</th><th>🪙</th><th>💎</th><th>Last round</th></tr>${G.ps.map(q=>`<tr class="${G.alive.includes(q)?'':'dead'}"><td>${q===me&&multi?'👉 ':''}${q.name}</td><td>${q.vp}</td><td>${q.coins}</td><td>${q.rub}</td><td class="mut">${q.last}</td></tr>`).join('')}</table>
+ <div class="mut">Droplet at ${me.drop}${G.mode=='single'?'':' · Rat stone +'+me.rats} · Flask ${me.flask?'full':'empty'}</div>${G.tt?tubeRow(me):''}</div>`;
+ if(p=='card'){const c=G.card;h+=`<div class="card"><b>Fortune choice</b><br>${c==5?`<button onclick="act('card','drop')">Droplet +1</button><button onclick="act('card','rub')">1 ruby</button>`:`<button onclick="act('card','use')" ${me.rub>=2?'':'disabled'}>${c==10?'Pay 2 💎: droplet +1':'Pay 2 💎: 1 VP'}</button><button class="alt" onclick="act('card','skip')">Skip</button>`}</div>`}
+ if(p=='dmove'){const i=me.tt||0;
+  h+=`<div class="card"><b>💧 Move your droplet</b> <span class="mut">(${me.dm} left)</span>${tubeRow(me)}
+  <div style="margin-top:8px"><button onclick="act('dmove','pot')">Pot droplet: start +1 space (now ${me.drop})</button></div>
+  <div><button ${i>=12?'disabled':''} onclick="act('dmove','tube')">Test tube: ${i<12?tubeTxt(TUBE[i]):'finished'}</button></div></div>`}
+ if(p=='dec'){const t=me.dq[0],l2=me.pot.slice(-2).filter(e=>CH[e.k].col=='g').length;
+  h+=`<div class="card"><b>${t=='g'?'🟢 Green bonus: pay rubies to move your droplet?':'🟣 Purple bonus: trade up a chip?'}</b><div class="mut">${t=='g'?`Each green in your last two spots lets you pay 1 💎 for 1 droplet move. You have ${me.rub} 💎.`:`You have ${nc(me,'p').length} purple chip(s). Pick one upgrade; it takes effect from the next round.`}</div>
+  <div class="pot" style="margin:8px 0">${me.pot.map(e=>chip(e.k)).join('')}</div>
+  ${t=='g'?[...Array(Math.min(l2,me.rub)+1).keys()].map(i=>`<button class="${i?'':'alt'}" onclick="act('dec',${i})">${i?'Pay '+i+' 💎: droplet +'+i:'Skip'}</button>`).join(''):me.uo.map((o,i)=>`<button onclick="act('dec',${i})">${chip(o.k)} ${COL[CH[o.k].col][0]} ${CH[o.k].v} → ${o.to}</button>`).join('')+`<button class="alt" onclick="act('dec',-1)">Skip</button>`}</div>`}
+ if(['draw','boom','pick'].includes(p)){
+  const s=sc(me),l=me.pot[me.pot.length-1],lim=thr(me),w=wsum(me);
+  h+=scene(me)+`<div class="card"><div class="track">${Array.from({length:54},(_,i)=>{const e=me.pot.find(q=>q.f==i);return`<div class="cell ${i==s?'sc':''} ${i==start(me)?'dr':''} ${RUBYF.includes(i)?'rb':''}" style="${e?'background:'+CH[e.k].hex+';color:#222':''}">${i}${RUBYF.includes(i)?'◆':''}</div>`}).join('')}</div>
+  <div class="mut">Pot fields; ◆ = ruby, green bar = droplet, outline = scoring field ${s}: <b>${TV[s]} VP · ${TC[s]}🪙</b></div></div>
+  <div class="card"><div class="pot">${me.pot.map((e,i)=>chip(e.k,G.fresh&&i==me.pot.length-1?'pop':'')).join('')||'<span class="mut">Cauldron is empty</span>'}${me.aside.map(k=>chip(k)).join('')}</div>
+  <div class="mut">White total: <b style="color:${w>=lim-2?'var(--bad)':'inherit'}">${w}</b> / ${lim}${me.safe?' · Safe from explosion cost for '+me.safe+' more chip(s)':''}${me.aside.length?' · '+me.aside.length+' red set aside (placed when you stop)':''}</div></div>`;
+  if(p=='draw'){
+   const bad=me.bag.filter(k=>CH[k].w&&w+CH[k].w>lim).length;
+   h+=stopPreview(me)+`<div class="card"><div class="row" style="justify-content:space-between"><b>Explosion odds</b><span class="big" style="color:${col}">${Math.round(r*100)}%</span></div>
+   <div class="bar"><div style="width:${r*100}%;background:${col}"></div></div><div class="mut">${bad} of ${me.bag.length} chips in the bag would blow up your next draw.</div></div>
+   <button class="go" onclick="act('draw')" ${me.bag.length?'':'disabled'}>Draw chip</button><button class="stop" onclick="act('stop')">Stop &amp; collect</button>
+   <button class="alt" onclick="act('flask')" ${me.flask&&l&&CH[l.k].w?'':'disabled'}>🧪 Use flask</button>`;
+  }else if(p=='pick'){
+   h+=`<div class="card"><b>Choose a chip to place</b> <span class="mut">(the rest go back)</span><div class="row">${me.pend.map((k,i)=>`<button class="alt" onclick="act('pick',${i})">${chip(k)}</button>`).join('')}<button class="alt" onclick="act('pick',-1)">None</button></div></div>`;
+  }else{
+   h+=`<div class="card" style="border-color:var(--bad)"><b>💥 Boom!</b> Choose one reward:<br>
+   <button onclick="act('choose','coins')">${TC[s]} coins</button><button onclick="act('choose','vp')">${TV[s]} VP</button></div>`;
+  }
+ }
+ if(p=='shop'){
+  h+=`<div class="card"><b>Rubies 💎${me.rub}</b><br><button onclick="act('drop')" ${me.rub>=dc()?'':'disabled'}>Droplet +1 (${dc()}💎)</button><button onclick="act('fill')" ${me.rub>=fc()&&!me.flask?'':'disabled'}>Refill flask (${fc()}💎)</button>${G.card==24?`<button onclick="act('trade')" ${me.rub?'':'disabled'}>1💎 → 1 VP</button>`:''}</div>
+  <div class="card"><b>Shop</b> · 🪙${me.coins} · Up to 2 chips, ${G.card==16?'same colors allowed':'different colors'} (${2-me.buys} left)${Object.keys(CH).filter(k=>avail(CH[k])).map(k=>{const c=CH[k];return`<div class="row" style="margin:6px 0">${chip(k)}<div style="flex:1;min-width:0"><b>${COL[c.col][0]} ${c.v}</b> · ${price(c,me)}🪙<div class="mut">${dsc(c)}</div></div><button onclick="act('buy','${k}')" ${me.buys<2&&(!me.cols.includes(c.col)||G.card==16)&&me.coins>=price(c,me)?'':'disabled'}>Buy</button></div>`}).join('')}</div>
+  <button class="go" onclick="act('next')">Next round</button>`;
+ }
+ if(p=='over'){
+  const s=[...G.alive].sort((a,b)=>b.vp-a.vp);
+  h+=`<div class="card"><b>Game over</b><div class="mut">Includes 1 VP per 5 coins and per 2 rubies left.</div><table>${s.map((q,i)=>`<tr><td>${i+1}. ${q.name}</td><td>${q.vp} VP</td></tr>`).join('')}</table></div>`;
+  h+=G.mode=='campaign'?campOver():G.mode=='party'?partyOver():G.daily?`<p>Daily score: <b>${me.vp}</b> · Best today: ${dBest}</p><button onclick="act('share')">${G.copied?'Copied!':'📋 Copy result'}</button><button onclick="act('again')">Play again</button>`:G.mode=='single'?`<p>Your score: <b>${me.vp}</b> · Best: ${best}</p><button onclick="act('again')">Play again</button>`:`<button onclick="act('cont')">Eliminate lowest &amp; continue</button>`;
+ }
+ if(p=='lost')h+=`<div class="card"><b>${G.msg}</b> You're out after ${G.gameNo} game(s).</div><button onclick="act('menu')">Menu</button>`;
+ if(p=='won')h+=`<div class="card"><b>🏆 ${G.msg} You are the last brewer standing!</b></div><button onclick="act('menu')">Menu</button>`;
+ if(G.bag){
+  const cnt={},rem={};[...me.bag,...me.pot.map(e=>e.k),...(me.pend||[]),...me.aside].forEach(k=>cnt[k]=(cnt[k]||0)+1);me.bag.forEach(k=>rem[k]=(rem[k]||0)+1);
+  h+=`<div class="modal" onclick="act('bag')"><div class="card" onclick="event.stopPropagation()"><b>Your bag</b> <span class="mut">(in bag / owned)</span>${Object.keys(cnt).sort().map(k=>`<div class="row" style="margin:6px 0">${chip(k)}<span style="flex:1">${nm(k)}</span><b>${rem[k]||0} / ${cnt[k]}</b></div>`).join('')}<button onclick="act('bag')">Close</button></div></div>`;
+ }
+ if(p=='ready')h+=`<div class="card"><b>⏳ Waiting for the other players to finish shopping…</b></div>`;
+ if(p=='wait')h+=`<div class="card"><b>⏳ Waiting for the other brewers to finish their potions…</b></div>`;
+ if(live()&&G.alive.some(q=>q.ai)&&['draw','boom','pick','wait','card','dec'].includes(p))h+=`<div class="card"><b>Rivals</b> <span class="mut">(drawing live)</span><div id="aip">${aiPanel()}</div></div>`;
+ if(me.sum&&!me.seen&&(p=='shop'||p=='over')){const S=me.sum,d=S.d,T=[['VP','⭐',d[0]],['Coins','🪙',d[1]],['Rubies','💎',d[2]],['Droplet','💧',d[3]]];
+  h+=`<div class="modal"><div class="card"><b class="big">Round ${S.round} results</b>
+  <div class="pot" style="margin:8px 0">${S.pot.map(e=>chip(e.k)).join('')||'<span class="mut">Empty pot</span>'}${S.boom&&!S.prot?'<span style="font-size:26px">💥</span>':''}</div>
+  ${dieBox(S)}<div class="${S.die&&!S.dieDone?'later':''}"><div class="row" style="margin:6px 0;flex-wrap:nowrap">${T.map((t,i)=>`<div class="tile" style="animation-delay:${i*.12}s"><div>${t[1]}</div><div class="big">${t[2]>0?'+':''}${t[2]}</div><div class="mut">${t[0]}</div></div>`).join('')}</div>
+  ${S.lines.map(l=>`<div class="row" style="margin:5px 0;flex-wrap:nowrap"><span style="font-size:20px">${l.i}</span><span style="flex:1">${l.t}</span><span class="row" style="gap:3px">${(l.chips||[]).map(chip).join('')}</span></div>`).join('')}
+  </div>${S.others.length?`<div class="mut" style="margin-top:8px">${S.others.map(o=>o[0]+': '+o[1]).join(' · ')}</div>`:''}
+  <button class="go" onclick="act('seen')">${p=='over'?'See final scores':'Continue to shop'}</button></div></div>`}
+ A.innerHTML=h;rollAnim();fizz(['draw','pick'].includes(p)?Math.min(1,wsum(me)/thr(me)):null);
+}
+/* ---------------- online party (host + phones) ---------------- */
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mkCode=()=>Array.from({length:4},()=>'BCDFGHJKLMNPQRSTVWXZ'[Math.floor(Math.random()*20)]).join('');
+const ALLOW={draw:['draw'],stop:['draw'],flask:['draw'],pick:['pick'],choose:['boom'],dec:['dec'],dmove:['dmove'],card:['card'],buy:['shop'],trade:['shop'],fill:['shop'],drop:['shop'],next:['shop'],seen:['shop','over']};
+const STAT={draw:'🎲 drawing',pick:'🎲 choosing',boom:'💥 exploded',dec:'🤔 deciding',dmove:'🤔 deciding',card:'🤔 deciding',wait:'✋ stopped',shop:'🛒 shopping',ready:'✅ ready',over:'🏁 done'};
+function makeMqttRoom(){
+ const BR=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081'];
+ return{join:(name,role)=>new Promise((resolve,reject)=>{
+  const base='quackspty/'+name.replace(/[^a-z0-9]/gi,'').toLowerCase(),id=(role=='host'?'h':'p')+Math.random().toString(36).slice(2,10);
+  const handlers={},peerCbs=[],connCbs=[],known={},me={peer:id,presence:{}};let cl=null,bi=0,opened=false,wd=0;
+  const fire=()=>peerCbs.forEach(f=>{try{f({joined:[],left:[]})}catch(e){}});
+  const pubPres=()=>{known[id]={p:me.presence,rt:Date.now()};if(cl&&cl.connected)cl.publish(base+'/pres/'+id,JSON.stringify({p:me.presence}),{retain:true,qos:0})};
+  const R={presence(p){me.presence=Object.assign({},me.presence,p);pubPres();fire();return Promise.resolve()},
+   emit(t,d){if(cl&&cl.connected)cl.publish(base+'/m',JSON.stringify({t,d,f:id}),{qos:0});return Promise.resolve()},
+   on(t,f){handlers[t]=f},onPeers(f){peerCbs.push(f)},onConnection(f){connCbs.push(f)},
+   peers(){const n=Date.now();return Object.keys(known).filter(k=>k==id||n-known[k].rt<16000).map(k=>({peer:k,presence:known[k].p,isMe:k==id,sameTab:k==id}))}};
+  const onMsg=(topic,payload)=>{const str=payload.toString();
+   if(topic.startsWith(base+'/pres/')){const k=topic.slice(base.length+6);if(k==id)return;if(!str)delete known[k];else{try{known[k]={p:JSON.parse(str).p,rt:Date.now()}}catch(e){return}}fire();return}
+   if(topic==base+'/m'){let o;try{o=JSON.parse(str)}catch(e){return}const h=handlers[o.t];if(h)h({data:o.d,peer:o.f,isMe:o.f==id,sameTab:o.f==id})}};
+  const attempt=()=>{clearTimeout(wd);try{if(cl)cl.end(true)}catch(e){}
+   cl=mqtt.connect(BR[bi%BR.length],{clientId:'qp_'+id+'_'+bi,clean:true,keepalive:15,reconnectPeriod:2500,connectTimeout:6000,will:{topic:base+'/pres/'+id,payload:'',retain:true,qos:0}});
+   cl.on('connect',()=>{clearTimeout(wd);cl.subscribe(base+'/#',{qos:0},()=>{pubPres();if(!opened){opened=true;setInterval(()=>{pubPres();fire()},5000);resolve(R)}});connCbs.forEach(f=>f(true))});
+   cl.on('message',onMsg);cl.on('close',()=>connCbs.forEach(f=>f(false)));cl.on('error',()=>{});
+   if(!opened)wd=setTimeout(()=>{if(opened)return;bi++;if(bi>=BR.length*2){reject(new Error('relay-unreachable'));return}attempt()},7000)};
+  attempt()})}}
+(async()=>{try{NET.room=await window.claude.use('room')}catch(e){NET.room=null}
+ if(!NET.room&&typeof window!='undefined'&&!window.claude&&window.mqtt){NET.room=makeMqttRoom();NET.viaPeer=true}
+ if(!G&&!NET.role)render()})();
+function render(){
+ if(NET.role=='host'){renderHost();bcSoon();return}
+ if(NET.role=='phone'&&(!G||!G.net||!G.me)){renderPhoneLobby();return}
+ renderMain();
+ if(NET.role=='phone'){const a=$('app');if(a.insertAdjacentHTML){a.insertAdjacentHTML('afterbegin','<div id="nb" class="nb" style="display:none"></div>');a.insertAdjacentHTML('beforeend','<div class="row" style="justify-content:center;margin:12px 0">'+RXS.map(e=>`<button class="alt" onclick="react(\'${e}\')">${e}</button>`).join('')+'</div>');netBanner()}}}
+function act(a,x,pl){
+ if(NET.role=='phone'){if(a=='bag'){G.bag=!G.bag;render()}else if(a=='menu')netLeave();else if(G&&G.net)sendAct(a,x);return}
+ if(NET.role=='host'){if(a=='menu'){netLeave();return}if(a=='again'){hostRematch();return}}
+ actE(a,x,pl)}
+function netLeave(){clearTimeout(TM);clearTimeout(NET.bcT);clearInterval(NET.hb);clearInterval(NET.af);Object.assign(NET,{role:null,R:null,seats:[],q:[],haveMe:false,seat:-1,lobby:null,hostSeen:0});G=null;fizz(null);render()}
+function netWire(){const R=NET.R;
+ R.onPeers(netPeers,()=>{});R.on('act',netOnAct,()=>{});R.on('pub',netOnPub,()=>{});R.on('me',netOnMe,()=>{});R.on('rx',netOnRx,()=>{});
+ R.onConnection(c=>{NET.conn=c;if(c&&NET.role=='phone')sendAct('hello');if(NET.role=='host')renderHost()})}
+const phones=()=>NET.R?NET.R.peers().filter(p=>p.presence&&p.presence.role=='phone'&&!NET.kicked.has(p.peer)):[];
+const RXS=['😂','😱','🔥','👏','💀','🥲'];
+/* host */
+function hostOpen(){if(!NET.room)return;NET.code=mkCode();NET.role='host';NET.R=null;NET.seats=[];render();
+ NET.room.join('q-'+NET.code.toLowerCase(),'host').then(R=>{NET.R=R;netWire();R.presence({role:'host',name:'Host'});renderHost();
+  NET.hb=setInterval(()=>{if(NET.role=='host')bc()},3000);NET.af=setInterval(()=>{if(NET.role=='host'&&G&&G.net&&G.stage!='over')afk()},2000)})
+ .catch(e=>{alert('Could not open a room: '+(e.code||e.message));NET.role=null;render()})}
+function hostStart(){const ph=phones().slice(0,4);if(!ph.length){alert('Wait for at least one player to join');return}
+ const names=ph.map((p,i)=>String(p.presence.name||'Player '+(i+1)).replace(/[<>&"]/g,'').slice(0,14)||'Player '+(i+1));
+ NET.seats=ph.map(p=>p.peer);
+ newGame('party',0,{names,ai:Math.min(NET.ai,6-names.length)});
+ G.net=true;G.ps.filter(p=>!p.ai).forEach(p=>{p.la=Date.now();p.netSeq=0});bc()}
+function hostRematch(){const old=G.ps.map(p=>p.netSeq||0);newGame('party',0,G.cfg);G.net=true;G.ps.filter(p=>!p.ai).forEach((p,i)=>{p.la=Date.now();p.netSeq=old[i]||0});bc()}
+function netPeers(){if(NET.role!='host')return;
+ if(G&&G.net){phones().filter(p=>!NET.seats.includes(p.peer)).forEach(p=>{const nm=String(p.presence.name||'').replace(/[<>&"]/g,'').slice(0,14);
+   const i=G.ps.findIndex((q,j)=>!q.ai&&q.name===nm&&!phones().some(x=>x.peer==NET.seats[j]));if(i>=0){NET.seats[i]=p.peer;sendMe(i)}})}
+ render()}
+function netOnAct(m){if(NET.role!='host'||m.sameTab||!m.data||!G||!G.net)return;const d=m.data,i=NET.seats.indexOf(m.peer);if(i<0)return;const p=G.ps[i];if(!p)return;
+ if(d.a=='hello'){sendMe(i);bc();return}
+ if(typeof d.seq!='number'||d.seq<=(p.netSeq||0))return;
+ p.netSeq=d.seq;p.la=Date.now();
+ if(!ALLOW[d.a]||!ALLOW[d.a].includes(p.ph)){sendMe(i);return}
+ const x=(typeof d.x=='string'||typeof d.x=='number')?d.x:null;
+ actE(d.a,x,p);bcSoon()}
+function afkLeft(p,i){if(!G||!G.net||G.stage=='over'||idle(p)||p.ph=='over')return null;const H=G.ps.filter(q=>!q.ai);if(!H.some(q=>q!==p&&idle(q)))return null;
+ const away=!phones().some(x=>x.peer==NET.seats[i]),lim=away?12000:75000;return Math.max(0,Math.ceil((lim-(Date.now()-(p.la||Date.now())))/1000))}
+function afk(){G.ps.filter(p=>!p.ai).forEach((p,i)=>{if(afkLeft(p,i)===0){const away=!phones().some(x=>x.peer==NET.seats[i]);p.la=Date.now()-(away?12000:75000)+4000;p.ap=(p.ap||0)+1;autoStep(p)}})}
+function autoStep(p){const ph=p.ph;
+ if(ph=='card')actE('card','skip',p);else if(ph=='dmove')actE('dmove','pot',p);else if(ph=='draw')actE('stop',null,p);
+ else if(ph=='pick')actE('pick',-1,p);else if(ph=='boom')actE('choose','coins',p);else if(ph=='dec')actE('dec',p.dq[0]=='g'?0:-1,p);
+ else if(ph=='shop')actE(p.seen?'next':'seen',null,p)}
+const pubP=p=>({n:p.name,ai:p.ai?1:0,vp:p.vp,c:p.coins,rb:p.rub,d:p.drop,t:p.tt,rt:p.rats,ph:p.ph,l:p.last,po:p.pot.map(e=>e.k),bm:p.boom?1:0,dn:p.done?1:0,al:G.alive.includes(p)?1:0});
+function pubMsg(){if(!G||!G.net)return{st:'lobby',L:phones().map(p=>p.presence.name+(p.presence.ready?' ✅':'')),code:NET.code,kick:[...NET.kicked]};
+ return{st:G.stage,r:G.round,cd:G.card,sets:G.sets,tt:G.tt?1:0,gn:G.gameNo,ps:G.ps.map(pubP)}}
+function meMsg(i){const p=G.ps[i],o={};for(const k in p){if(k=='_m'||k=='b0'||k=='stat'||k=='la')continue;o[k]=p[k]}o.seat=i;o.to=NET.seats[i];o.ack=p.netSeq||0;o.dl=afkLeft(p,i);o.ap=p.ap||0;return o}
+function sendMe(i){if(NET.R&&G&&G.net&&G.ps[i]&&NET.seats[i])NET.R.emit('me',meMsg(i)).catch(()=>{})}
+function bc(){if(!NET.R||NET.role!='host')return;NET.R.emit('pub',pubMsg()).catch(()=>{});if(G&&G.net)for(let i=0;i<NET.seats.length;i++)sendMe(i)}
+function bcSoon(){clearTimeout(NET.bcT);NET.bcT=setTimeout(bc,100)}
+function renderHost(){const A=$('app'),R=NET.R;
+ if(!R){A.innerHTML='<div class="card">Opening room…</div>';return}
+ if(!G||!G.net){const ph=phones();
+  A.innerHTML=`<h1>🧪 Quacks Online Party</h1><div class="card" style="text-align:center"><div class="mut">On your phone choose “Join” and enter ${NET.viaPeer?(NET.conn?'· 📡 relay connected':'· ⏳ connecting to relay…'):''}</div><div class="code">${NET.code}</div></div>
+  <div class="card"><b>Players (${ph.length}/4)</b>${ph.map(p=>`<div class="row" style="justify-content:space-between;margin:6px 0;flex-wrap:nowrap"><span>📱 ${esc(p.presence.name)} ${p.presence.ready?'✅ ready':'⏳'}</span><button class="alt" onclick="kick('${encodeURIComponent(p.peer)}')">Remove</button></div>`).join('')||'<span class="mut">Waiting for friends to join…</span>'}</div>
+  <div class="card"><b>Game setup</b><div class="row" style="margin:6px 0">AI brewers <select onchange="NET.ai=+this.value">${[0,1,2,3].map(n=>`<option ${NET.ai==n?'selected':''}>${n}</option>`).join('')}</select></div>
+  ${'gbryp'.split('').map(x=>`<div class="row" style="margin:4px 0"><span style="flex:1">${COL[x][0]}</span><select id="s_${x}" onchange="lastSets.${x}=+this.value">${[1,2,3,4].map(v=>`<option ${lastSets[x]==v?'selected':''}>${v}</option>`).join('')}</select></div>`).join('')}
+  <label class="row"><input type="checkbox" ${useTT?'checked':''} onchange="useTT=this.checked"><span>Test-tube side</span></label></div>
+  <button class="go" onclick="hostStart()">${ph.length&&ph.every(p=>p.presence.ready)?'Start game':'Start anyway ('+ph.filter(p=>p.presence.ready).length+'/'+ph.length+' ready)'}</button><button class="alt" onclick="act('menu')">Cancel</button>`;return}
+ const over=G.stage=='over';
+ let h=`<div class="row" style="justify-content:space-between"><h1>🧪 Room ${NET.code}</h1><span class="mut">Round ${Math.min(G.round,ROUNDS)}/${ROUNDS} · Game ${G.gameNo}</span></div>
+ <div class="card" style="padding:8px 12px"><b>${G.card<=12?'🟣':'🔵'} Fortune ${G.card}:</b> ${CARDS[G.card-1]}</div>
+ ${waitBar()}${G.stage!='play'?recapHTML():''}<div class="card">${G.ps.map((p,i)=>{const away=!p.ai&&!phones().some(x=>x.peer==NET.seats[i]);
+  const st=p.ai?(p.done?(p.boom?'💥 exploded':'✋ stopped'):'🎲 drawing'):(away?'📴 away':STAT[p.ph]||'');
+  return`<div style="margin:8px 0"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>${p.ai?'🤖 ':'📱 '}${esc(p.name)}</b><span class="mut">${st}</span><span><b>${p.vp}</b> VP · 🪙${p.coins} · 💎${p.rub}</span></div>
+  ${G.stage=='play'?`<div class="pot" style="min-height:26px;gap:3px">${p.pot.map(e=>chip(e.k,'mini')).join('')||'<span class="mut">empty</span>'}</div><div class="mut">white ${wsum(p)}/${thr(p)}</div>`:`<div class="mut">${esc(p.last||'')}</div>`}</div>`}).join('')}</div>`;
+ if(over)h+=partyOver();
+ A.innerHTML=h}
+function waitBar(){if(G.stage=='over')return'';const H=G.ps.filter(p=>!p.ai);if(!H.some(idle))return'';const w=H.map((p,i)=>({p,i})).filter(o=>!idle(o.p)&&o.p.ph!='over');if(!w.length)return'';
+ return`<div class="card" style="padding:8px 12px;border-color:var(--acc)"><b>⏳ Waiting for:</b> ${w.map(o=>{const l=afkLeft(o.p,o.i);return esc(o.p.name)+(l!=null&&l<=40?' ('+l+'s)':'')}).join(', ')}</div>`}
+function recapHTML(){const A=G.ps.filter(p=>p.rc);if(!A.length)return'';const best=A.reduce((b,p)=>(!b||p.rc.dv>b.rc.dv)?p:b,null),bm=A.filter(p=>p.rc.boom).map(p=>esc(p.name));
+ return`<div class="card"><b>📜 Round ${G.round} recap</b><div class="mut">Biggest round: <b>${esc(best.name)}</b> (+${best.rc.dv} VP). ${bm.length?'💥 Exploded: '+bm.join(', '):'Nobody exploded!'}</div>
+ ${A.map(p=>`<div style="margin:8px 0"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>${p.ai?'🤖 ':'📱 '}${esc(p.name)}</b><span>+${p.rc.dv} VP · +${p.rc.dc} 🪙${p.rc.die?' · 🎲 '+(DIE[p.rc.die]||''):''}</span></div><div class="pot" style="gap:3px;min-height:26px">${p.rc.pot.map(k=>chip(k,'mini')).join('')}${p.rc.boom?' 💥':''}</div></div>`).join('')}</div>`}
+/* phone */
+function phoneJoin(){const code=($('jcode').value||'').trim().toUpperCase(),name=($('jname').value||'').trim().replace(/[<>&"]/g,'').slice(0,14)||'Player';
+ if(code.length!=4){alert('Enter the 4-letter code');return}
+ Object.assign(NET,{role:'phone',code,name,seat:-1,q:[],seq:0,haveMe:false,hostSeen:0,lobby:null});G=null;
+ NET.room.join('q-'+code.toLowerCase(),'phone').then(R=>{NET.R=R;netWire();R.presence({role:'phone',name,ready:false});NET.ready=false;NET.lastMsg=0;render();
+  NET.hb=setInterval(()=>{if(NET.role=='phone'){if(NET.q.length){if(NET.q[0].t>8)NET.q.shift();pump()}netBanner()}},1000);NET.hb2=0})
+ .catch(e=>{alert('Could not join: '+(e.code||e.message));NET.role=null;render()})}
+function renderPhoneLobby(){const L=NET.lobby;
+ if(typeof document.activeElement!='undefined'&&document.activeElement&&document.activeElement.id=='ln')return;
+ $('app').innerHTML=`<h1>🧪 Room ${esc(NET.code)}</h1><div class="card"><b>${esc(NET.name)}</b> ${NET.hostSeen?'· connected ✅':(NET.viaPeer&&!NET.conn?'· connecting to the relay…':'· relay connected, looking for the host…')}<p class="mut">${NET.hostSeen?(L&&L.L?'In the room: '+L.L.map(esc).join(', ')+'. ':'')+'Tap Ready when you are set; the host starts the game.':'Check the code and make sure the host page is open.'}</p>
+ <button class="${NET.ready?'go':''}" onclick="readyToggle()">${NET.ready?'✅ Ready (tap to undo)':'I am ready'}</button>
+ <div class="row" style="margin-top:8px"><input id="ln" maxlength="14" placeholder="Change name" style="border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 10px;font:inherit;width:45%"><button class="alt" onclick="saveName()">Save name</button></div>
+ <button class="alt" onclick="act('menu')">Leave</button></div>`}
+function pump(){const o=NET.q[0];if(!o||!NET.R)return;o.t++;NET.R.emit('act',{a:o.a,x:o.x,seq:o.seq}).catch(()=>{})}
+function sendAct(a,x){NET.q.push({a,x:x==null?null:x,seq:++NET.seq,t:0});if(a=='stop'){sfxChime();buzz(.3)}if(NET.q.length==1)pump()}
+function netPing(){const n=Date.now();if(NET.lastMsg&&n-NET.lastMsg>8000)NET.toast={text:'✅ Reconnected',until:n+3000};NET.lastMsg=n}
+function netBanner(){if(NET.role!='phone')return;const e=$('nb');if(!e||!e.style)return;const n=Date.now();let t='';
+ if(NET.lastMsg&&n-NET.lastMsg>8000)t='📶 Connection lost. Reconnecting…';
+ else if(NET.toast&&n<NET.toast.until)t=NET.toast.text;
+ else if(NET.dl&&NET.dl.s!=null){const l=NET.dl.s-Math.floor((n-NET.dl.t)/1000);if(l<=40)t='⏱ Everyone is waiting for you! Auto-play in '+Math.max(0,l)+'s'}
+ e.textContent=t;e.style.display=t?'block':'none'}
+function shakeLuck(){if(NET.role=='phone'&&NET.R){const n=Date.now();if(n-NET.rxT>=900){NET.rxT=n;NET.R.emit('rx',{e:'🍀',n:NET.name}).catch(()=>{})}}}
+function react(e){if(NET.role!='phone'||!NET.R||!RXS.includes(e))return;const n=Date.now();if(n-NET.rxT<900)return;NET.rxT=n;NET.R.emit('rx',{e,n:NET.name}).catch(()=>{})}
+function showRx(e,n){try{let c=document.getElementById('rxc');if(!c||!c.appendChild){if(!document.body||!document.createElement)return;c=document.createElement('div');c.id='rxc';c.className='rxc';document.body.appendChild(c)}
+ const el=document.createElement('span');el.className='rxe';el.style.left=(8+Math.random()*80)+'%';el.innerHTML=e+'<small>'+esc(n)+'</small>';c.appendChild(el);setTimeout(()=>{try{el.remove()}catch(x){}},3300)}catch(x){}}
+function netOnRx(m){if(NET.role!='host'||m.sameTab||!m.data)return;const e=String(m.data.e||'');if(!RXS.includes(e)&&e!='🍀')return;showRx(e,String(m.data.n||'').replace(/[<>&"]/g,'').slice(0,14))}
+function kick(l){NET.kicked.add(decodeURIComponent(l));bc();render()}
+function readyToggle(){NET.ready=!NET.ready;NET.R.presence({ready:NET.ready}).catch(()=>{});render()}
+function saveName(){const v=(($('ln')||{}).value||'').replace(/[<>&"]/g,'').slice(0,14).trim();if(!v)return;NET.name=v;NET.R.presence({name:v}).catch(()=>{});render()}
+function netOnPub(m){if(NET.role!='phone'||m.sameTab||!m.data)return;NET.hostSeen=1;const d=m.data;netPing();
+ const my0=NET.R&&NET.R.peers().find(p=>p.isMe&&p.sameTab);if(d.kick&&my0&&d.kick.includes(my0.peer)){alert('The host removed you from the room.');netLeave();return}
+ if(d.st=='lobby'){NET.lobby=d;if(G&&G.net){G=null;NET.haveMe=false}render();return}
+ const first=!G||!G.net;
+ if(first){G={mode:'party',net:true,ps:[],alive:[],bag:false,intro:false,pass:false,fresh:false,tmsg:'',st:null,si:0,cfg:null,daily:false};NET.haveMe=false}
+ Object.assign(G,{stage:d.st,round:d.r,card:d.cd,sets:d.sets,tt:!!d.tt,gameNo:d.gn});
+ d.ps.forEach((q,i)=>{let p=G.ps[i];if(!p)p=G.ps[i]={pot:[],bag:[],dq:[],uo:[],notes:[],sum:null,seen:true,stat:{boom:0,flask:0,col:{}},buys:0,cols:[],dm:0,flask:true};
+  const mine=i===NET.seat&&NET.haveMe;
+  Object.assign(p,{name:q.n,ai:!!q.ai});
+  if(!mine){Object.assign(p,{vp:q.vp,coins:q.c,rub:q.rb,drop:q.d,tt:q.t,rats:q.rt,ph:q.ph,last:q.l,boom:!!q.bm,done:!!q.dn,pot:q.po.map(k=>({k}))})}
+  else p.last=q.l});
+ G.alive=G.ps.filter((p,i)=>d.ps[i].al);
+ if(NET.pm){const pm=NET.pm;NET.pm=null;netApplyMe(pm)}
+ render()}
+function netOnMe(m){if(NET.role!='phone'||m.sameTab||!m.data)return;const d=m.data,my=NET.R.peers().find(p=>p.isMe&&p.sameTab);
+ if(!my||d.to!==my.peer)return;NET.hostSeen=1;netPing();
+ if(d.ap>NET.ap)NET.toast={text:'⏱ The game auto-played a move for you.',until:Date.now()+4000};NET.ap=d.ap||0;NET.dl=d.dl==null?null:{s:d.dl,t:Date.now()};
+ while(NET.q.length&&NET.q[0].seq<=d.ack)NET.q.shift();
+ if(!G||!G.net||!G.ps[d.seat]){NET.pm=d;NET.seat=d.seat;return}
+ netApplyMe(d);if(NET.q.length)pump()}
+function netApplyMe(d){NET.seat=d.seat;const p=G.ps[d.seat],prev=p.pot?p.pot.length:0,ps=p.sum;
+ for(const k in d){if(k=='to'||k=='ack'||k=='seat'||k=='dl'||k=='ap')continue;p[k]=d[k]}
+ if(ps&&p.sum&&ps.round===p.sum.round&&ps.die===p.sum.die){p.sum.anim=ps.anim;p.sum.dieDone=ps.dieDone}
+ NET.haveMe=true;G.me=p;
+ if(['draw','pick','boom'].includes(p.ph)&&p.pot.length>prev){G.fresh=true;cue(p)}else G.fresh=false;
+ render()}
+
+render();
+</script></body></html>
