@@ -109,7 +109,7 @@ function rollAnim(){const S=G&&G.alive&&viewer().sum;if(!S||!S.die||S.dieDone||S
  const iv=setInterval(()=>{const d=$('die');if(d)d.textContent=fs[n++%fs.length];sfxTick();
   if(n>10){clearInterval(iv);S.dieDone=true;sfxChime();const d2=$('die'),t=$('dieT');if(d2){d2.textContent=FACE[S.die];d2.className='die land'}if(t)t.textContent='Bonus die: '+DIE[S.die]+'!'}},120)}
 let TM=0,useTT=false,REF=false,REFT='r';
-const NET={role:null,room:null,R:null,code:'',seat:-1,seats:[],ai:1,seq:0,q:[],bcT:0,hb:0,af:0,conn:false,haveMe:false,hostSeen:0,lobby:null,pm:null,kicked:new Set(),rxT:0,lastMsg:0,toast:null,dl:null,ap:0,ready:false};
+const NET={fail:false,role:null,room:null,R:null,code:'',seat:-1,seats:[],ai:1,seq:0,q:[],bcT:0,hb:0,af:0,conn:false,haveMe:false,hostSeen:0,lobby:null,pm:null,kicked:new Set(),rxT:0,lastMsg:0,toast:null,dl:null,ap:0,ready:false};
 const RULES=[['🎯 Goal','Play 9 rounds. The most VP wins (in solo, chase a high score).'],
 ['🧪 Brewing','Draw chips one at a time. Each chip moves along your pot by its value. White chips add up: more than 7 and the pot explodes. Stop whenever you like to score.'],
 ['📍 Scoring','Your scoring field is the one right after your last chip. It pays coins to spend and VP. Fields marked ◆ also give a ruby.'],
@@ -446,14 +446,14 @@ function preset(t){'gbryp'.split('').forEach(x=>$('s_'+x).value=t=='r'?1+rnd(4):
 function render0(){
  const A=$('app');
  if(!G){
-  A.innerHTML=`<h1>🧪 Quacks of Quedlinburg</h1><p class="mut">Prototype v3. Stay at 7 white points or under. ${togs()}</p>
+  A.innerHTML=`<h1>🧪 Quacks of Quedlinburg</h1><p class="mut">Prototype v3. Stay at 7 white points or under. ${togs()}</p><div class="mut" style="font-size:11px">Build ${BUILD}</div>
   <div class="card"><b>Ingredient sets</b><div class="mut">Orange and black are always in. Pick set 1-4 for each color, so you can mix sets.</div>
   ${'gbryp'.split('').map(x=>`<div class="row" style="margin:4px 0">${chip(x+(x=='p'?'1':'2')+'_1')}<span style="flex:1">${COL[x][0]}</span><select id="s_${x}"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>`).join('')}
   ${[1,2,3,4].map(i=>`<button class="alt" onclick="preset(${i})">Set ${i}</button>`).join('')}<button class="alt" onclick="preset('r')">Random mix</button>
   <label class="row" style="margin-top:8px"><input type="checkbox" ${useTT?'checked':''} onchange="useTT=this.checked"><span>Advanced test-tube side (a second droplet track with bonuses)</span></label></div>
   <div class="card"><b>📅 Daily challenge</b><p class="mut">${dayKey}: same sets (G${dailySets()[0]} B${dailySets()[1]} R${dailySets()[2]} Y${dailySets()[3]} P${dailySets()[4]}) and Fortune deck for everyone today. Best today: ${dBest||'-'}</p><button onclick="newGame('daily')">Play today's challenge</button></div>
   <div class="card"><b>⚔️ Campaign: beat your rival</b><p class="mut">Duel a rival with a unique quirk over 9 rounds. Finish with more VP to win and unlock the next stage.</p>${stageList()}</div>
-  ${NET.room?`<div class="card"><b>📡 Online party (phones)</b><p class="mut">Friends join from their own phones with a room code, like Jackbox. One device hosts (a laptop or TV) and everyone plays on their phone. ${NET.viaPeer?'Friends open this same page, tap Join and type the code. No accounts needed.':'Everyone needs to be signed in and invited to this page.'}</p><button class="go" onclick="hostOpen()">Host a room</button><div class="row"><input id="jcode" maxlength="4" placeholder="CODE"><input id="jname" maxlength="14" placeholder="Your name"><button onclick="phoneJoin()">Join</button></div></div>`:''}
+  ${NET.room?`<div class="card"><b>📡 Online party (phones)</b><p class="mut">Friends join from their own phones with a room code, like Jackbox. One device hosts (a laptop or TV) and everyone plays on their phone. ${NET.viaPeer?'Friends open this same page, tap Join and type the code. No accounts needed.':'Everyone needs to be signed in and invited to this page.'}</p><button class="go" onclick="hostOpen()">Host a room</button><div class="row"><input id="jcode" maxlength="4" placeholder="CODE"><input id="jname" maxlength="14" placeholder="Your name"><button onclick="phoneJoin()">Join</button></div></div>`:diagCard()}
   <div class="card"><b>👥 Party: pass and play</b><p class="mut">2-4 players share this device. Everyone brews in secret and the device is passed between turns. Add AI brewers if you like.</p>
   <div class="row">Players <select id="np"><option>2</option><option>3</option><option>4</option></select> AI brewers <select id="pai"><option>0</option><option>1</option><option>2</option><option>3</option></select></div>
   ${[1,2,3,4].map(i=>`<input id="pn${i}" maxlength="14" placeholder="Player ${i} name">`).join('')}
@@ -550,9 +550,14 @@ function makeMqttRoom(){
    cl.on('message',onMsg);cl.on('close',()=>connCbs.forEach(f=>f(false)));cl.on('error',()=>{});
    if(!opened)wd=setTimeout(()=>{if(opened)return;bi++;if(bi>=BR.length*2){reject(new Error('relay-unreachable'));return}attempt()},7000)};
   attempt()})}}
-(async()=>{try{NET.room=await window.claude.use('room')}catch(e){NET.room=null}
- if(!NET.room&&typeof window!='undefined'&&!window.claude&&window.mqtt){NET.room=makeMqttRoom();NET.viaPeer=true}
- if(!G&&!NET.role)render()})();
+const BUILD='2026-12-12 · online v4';
+function ensureMqtt(){return new Promise(res=>{if(window.mqtt)return res(true);const urls=['https://unpkg.com/mqtt/dist/mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js','https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js'];let i=0;const next=()=>{if(i>=urls.length)return res(!!window.mqtt);const sc=document.createElement('script');sc.src=urls[i++];sc.onload=()=>window.mqtt?res(true):next();sc.onerror=next;document.head.appendChild(sc)};next()})}
+async function netInit(){try{NET.room=await window.claude.use('room')}catch(e){NET.room=null}
+ if(!NET.room&&!window.claude){const ok=await ensureMqtt();if(ok){NET.room=makeMqttRoom();NET.viaPeer=true}else NET.fail=true}
+ if(!G&&!NET.role)render()}
+function retryNet(){NET.fail=false;render();netInit()}
+const diagCard=()=>NET.fail?`<div class="card"><b>📡 Online party unavailable</b><p class="mut">Could not load the online library (an ad blocker, a work or school network, or no internet can cause this). Try another network or browser.</p><button onclick="retryNet()">Try again</button></div>`:'';
+netInit();
 function render(){
  if(NET.role=='host'){renderHost();bcSoon();return}
  if(NET.role=='phone'&&(!G||!G.net||!G.me)){renderPhoneLobby();return}
